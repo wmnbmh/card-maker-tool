@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>文字卡片生成器</title>
+
+<!-- 思源黑体（可变字体，国内可访问镜像） -->
+<link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400..700&display=swap">
+
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -16,10 +21,8 @@ html,body{
 }
 html{background:#0a0a0a;}
 
-/* ===== 强制宋体 ===== */
-body,#txt,#t1,#t2,#ta,#vBtn,#save,#payBox,.swn{
-  font-family: serif !important;
-  font-family:"Noto Serif SC","Songti SC","STSong","Source Han Serif SC",serif !important;
+body,#ta,#vBtn,#save,#payBox,.swn,#colorStrip{
+  font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
 
 body{
@@ -31,15 +34,14 @@ body{
 #app{
   position:relative;
   height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
-  padding:14px 16px calc(12px + env(safe-area-inset-bottom));gap:12px;
+  padding:12px 16px calc(10px + env(safe-area-inset-bottom));gap:9px;
 }
 
-/* ===== 预览区 ===== */
 #stage{
   flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
 }
 
-/* ===== 卡片：实心背景，由 JS 写入纯色 / 渐变 / 照片 ===== */
+/* ===== 卡片 ===== */
 #capture-area{
   position:relative;
   overflow:hidden;
@@ -63,38 +65,67 @@ body{
   padding:40px;
   display:flex;align-items:center;justify-content:center;
 }
+
+/* 文字块：先吃满横向空间，宽度不够时才自然折行 */
 #txt{
-  flex:0 0 auto;text-align:center;
-  letter-spacing:2px;
-  font-family:"Noto Serif SC","Songti SC",serif !important;
+  display:block;
+  width:max-content;
+  max-width:100%;
+  margin:0 auto;
+  text-align:center;
+  letter-spacing:1px;
+  font-weight:400;
+  font-synthesis:none;
+  -webkit-font-synthesis:none;
+  font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
+
 #t1,#t2{
-  white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
-  line-height:2;
+  display:block;
+  width:auto;
+  white-space:pre-wrap;
+  word-break:normal;
+  overflow-wrap:break-word;
+  word-wrap:break-word;
+  line-break:strict;
+  hyphens:none;
+  text-overflow:clip;
+  overflow:visible;
+  text-align:center;
   color:#ffffff;
-  text-shadow:0 2px 4px rgba(0,0,0,0.7);
+  font-weight:inherit;
+  text-shadow:0 1px 3px rgba(0,0,0,0.38),0 4px 14px rgba(0,0,0,0.20);
+  -webkit-font-smoothing:antialiased;
+  font-synthesis:none;
+  -webkit-font-synthesis:none;
+  font-optical-sizing:auto;
 }
-#t1{font-weight:700;}
-#t2{font-weight:400;opacity:0.7;}
-#capture-area.vt #txt{writing-mode:vertical-rl;text-orientation:mixed;}
+#t2{opacity:0.7;}
+
+/* 手动切换后才启用竖排 */
+#capture-area.vt #txt{
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  text-align:center;
+}
 
 /* ===== 操作区 ===== */
-#panel{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;}
+#panel{flex:0 0 auto;display:flex;flex-direction:column;gap:9px;}
 #ta{
-  width:100%;height:68px;resize:none;border:1px solid rgba(255,255,255,.08);outline:none;
+  width:100%;height:58px;resize:none;border:1px solid rgba(255,255,255,.08);outline:none;
   background:#17171c;border-radius:14px;color:#ececf2;
-  font-size:16px;line-height:1.5;padding:11px 13px;
+  font-size:16px;line-height:1.5;padding:10px 13px;
   user-select:text;-webkit-user-select:text;touch-action:pan-y;
   transition:border-color .2s ease,background .2s ease;
 }
 #ta:focus{border-color:rgba(255,255,255,.22);background:#1b1b21;}
 #ta::placeholder{color:#5b5b66;}
 #tplRow{
-  display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 2px;
+  display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 2px;
   touch-action:pan-x;scrollbar-width:none;
 }
 #tplRow::-webkit-scrollbar{display:none;}
-.sw{flex:0 0 auto;width:42px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;}
+.sw{flex:0 0 auto;width:42px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;}
 .dot{
   position:relative;width:38px;height:38px;border-radius:50%;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);
@@ -108,6 +139,7 @@ body{
   position:absolute;top:-3px;left:-3px;width:16px;height:16px;border-radius:50%;
   background:#0a0a0a;box-shadow:0 0 0 1px rgba(255,255,255,.22);
   display:flex;align-items:center;justify-content:center;font-size:8px;line-height:1;
+  pointer-events:none;
 }
 .dot.add{
   background:#141419;
@@ -116,16 +148,66 @@ body{
   color:#ffffff;font-size:20px;line-height:1;
   box-shadow:none;
 }
+
+/* ===== 文字颜色 ===== */
+#colorStrip{
+  display:flex;align-items:center;gap:10px;
+  overflow-x:auto;overflow-y:hidden;padding:2px;
+  touch-action:pan-x;scrollbar-width:none;
+}
+#colorStrip::-webkit-scrollbar{display:none;}
+.csw{
+  flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.csw:active{transform:scale(.88);}
+.csw.on{box-shadow:0 0 0 2px #0a0a0a,0 0 0 4px #ffffff;transform:scale(1.06);}
+.csw.pick{
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(#ff5f6d,#ffc371,#8fe388,#42b0ff,#b47bff,#ff5f6d);
+  color:#0a0a0a;font-size:15px;line-height:1;font-weight:700;
+  cursor:pointer;
+}
+.csw.pick span{pointer-events:none;}
+.csw.pick input[type=color]{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  opacity:0;border:none;padding:0;margin:0;cursor:pointer;
+  -webkit-appearance:none;appearance:none;background:transparent;
+}
+.csw.pick input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+.csw.pick input[type=color]::-webkit-color-swatch{border:none;}
+
+/* ===== 字体 / 字重 ===== */
+#styleRow{display:flex;gap:9px;}
+.selWrap{
+  flex:1 1 0;min-width:0;position:relative;
+  background:#17171c;border:1px solid rgba(255,255,255,.08);border-radius:12px;
+  height:38px;display:flex;align-items:center;padding:0 10px;
+}
+.selWrap:after{
+  content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:10px;color:#8a8a96;pointer-events:none;
+}
+.selWrap select{
+  width:100%;height:100%;border:none;outline:none;background:transparent;
+  color:#e6e6ee;font-size:13px;letter-spacing:.02em;
+  -webkit-appearance:none;appearance:none;padding-right:14px;
+  font-family:inherit;
+}
+.selWrap select option{background:#17171c;color:#e6e6ee;}
+
 #actions{display:flex;gap:10px;}
 #vBtn{
-  flex:0 0 auto;height:48px;padding:0 16px;border-radius:15px;
+  flex:0 0 auto;height:46px;padding:0 14px;border-radius:15px;
   background:#17171c;border:1px solid rgba(255,255,255,.09);color:#dcdce4;
   font-size:14px;font-weight:600;letter-spacing:.03em;
   transition:transform .15s ease,opacity .15s ease;
 }
 #vBtn:active{transform:scale(.97);opacity:.85;}
 #save{
-  flex:1 1 auto;height:48px;border:none;border-radius:15px;
+  flex:1 1 auto;height:46px;border:none;border-radius:15px;
   background:linear-gradient(180deg,#fdfdfd,#e6e6ec);color:#111114;
   font-size:15px;font-weight:600;letter-spacing:.06em;
   box-shadow:0 8px 20px rgba(0,0,0,.45);
@@ -223,8 +305,13 @@ body{
     <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，第一行会放大显示…">愿你所行皆坦途
 所遇皆温柔 所念皆如愿</textarea>
     <div id="tplRow"></div>
+    <div id="colorStrip"></div>
+    <div id="styleRow">
+      <div class="selWrap"><select id="fontSel"></select></div>
+      <div class="selWrap"><select id="weightSel"></select></div>
+    </div>
     <div id="actions">
-      <button id="vBtn" type="button">横排</button>
+      <button id="vBtn" type="button">竖排</button>
       <button id="save" type="button">保存图片</button>
     </div>
   </div>
@@ -235,7 +322,7 @@ body{
 <div id="payMask">
   <div id="payBox">
     <div class="ptitle">解锁全部高级功能</div>
-    <div class="pdesc">赞赏 6.66元即可永久解锁全部高级功能</div>
+    <div class="pdesc">赞赏 3.99 元即可永久解锁全部高级功能</div>
     <div class="pqr">
       <span>收款码</span>
       <img src="pay.png" alt="收款码" style="width:200px;border-radius:8px;" onerror="this.style.visibility='hidden'">
@@ -263,13 +350,15 @@ body{
   var $=function(id){return document.getElementById(id);};
   var stage=$('stage'),cap=$('capture-area'),
       inner=$('inner'),txt=$('txt'),t1=$('t1'),t2=$('t2'),ta=$('ta'),
-      row=$('tplRow'),saveBtn=$('save'),vBtn=$('vBtn'),fileIn=$('fileIn'),
+      row=$('tplRow'),colorStrip=$('colorStrip'),
+      fontSel=$('fontSel'),weightSel=$('weightSel'),
+      saveBtn=$('save'),vBtn=$('vBtn'),fileIn=$('fileIn'),
       payMask=$('payMask'),payBox=$('payBox'),payCode=$('payCode'),payErr=$('payErr'),
       shot=$('shot'),shotImg=$('shotImg'),toastEl=$('toast');
 
-  var KEY_VIP='tcard_vip_v1', KEY_LAST='tcard_last_v1';
+  var KEY_VIP='tcard_vip_v1', KEY_LAST='tcard_last_v1', KEY_COLOR='tcard_color_v1',
+      KEY_FONT='tcard_font_v1', KEY_WEIGHT='tcard_weight_v1';
 
-  /* 3 个免费纯色 + 3 个高级渐变 */
   var TPL=[
     {id:'ink',name:'暗夜黑',premium:false,bg:'#141419'},
     {id:'graphite',name:'石墨灰',premium:false,bg:'#2b2b31'},
@@ -282,10 +371,39 @@ body{
       bg:'linear-gradient(150deg,#08080a 0%,#171006 30%,#5a3e10 62%,#c9a227 100%)'}
   ];
 
+  var COLORS=['#ffffff','#1a1a1a','#f6e7c6','#ffd166','#ff9fb2','#9be7d0','#8ec5ff','#c9b6ff'];
+
+  var FONTS=[
+    {id:'song',name:'宋体',
+     stack:'"Songti SC","STSong","SimSun",serif',
+     probe:''},
+    {id:'kai',name:'楷体',
+     stack:'"Kaiti SC","KaiTi","STKaiti",serif',
+     probe:''},
+    {id:'fang',name:'仿宋',
+     stack:'"FangSong","STFangsong","FangSong_GB2312",serif',
+     probe:''},
+    {id:'noto-sans',name:'思源黑体',
+     stack:'"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif',
+     probe:'"Noto Sans SC"'}
+  ];
+
+  var WEIGHTS=[
+    {id:'regular',name:'常规',w:400},
+    {id:'medium',name:'中等',w:600},
+    {id:'bold',name:'粗体',w:700}
+  ];
+
+  var MIN_READ=15;
+  var MIN_HARD=12;
+  var MIN_SAFE=9;
+
   var vip=false;
   try{vip=localStorage.getItem(KEY_VIP)==='1';}catch(e){}
-  var cur=0,pendingAct=null,busy=false;
-  var PAD=40,toastTimer=0;
+  var pendingAct=null,busy=false;
+  var textColor='#ffffff';
+  var fontIdx=3, weightIdx=0;
+  var toastTimer=0;
 
   function toast(msg){
     toastEl.textContent=msg;
@@ -294,38 +412,204 @@ body{
     toastTimer=setTimeout(function(){toastEl.classList.remove('show');},1700);
   }
 
-  /* ---------- 排版 ---------- */
-  function applyFont(f,isV){
-    t1.style.fontSize=f.toFixed(2)+'px';
-    t1.style.lineHeight='2';
-    t2.style.fontSize=(f*0.5).toFixed(2)+'px';
-    t2.style.lineHeight='2';
-    var gap=(f*0.2).toFixed(1)+'px';
-    if(isV){
-      t2.style.marginTop='0';
-      t2.style.marginRight=gap;
+  /* ---------- 字体加载 ---------- */
+  function loadFontFaces(font,weights,timeout){
+    return new Promise(function(res){
+      var done=false;
+      function fin(){if(done)return;done=true;res();}
+      var t=setTimeout(fin,timeout||2500);
+      if(!font||!document.fonts||!document.fonts.load){clearTimeout(t);fin();return;}
+      var sample='愿你所行皆坦途所遇皆温柔';
+      var jobs=[];
+      weights.forEach(function(w){
+        try{jobs.push(document.fonts.load(w+' 40px '+font,sample).catch(function(){}));}catch(e){}
+      });
+      if(!jobs.length){clearTimeout(t);fin();return;}
+      Promise.all(jobs).then(function(){clearTimeout(t);fin();},function(){clearTimeout(t);fin();});
+    });
+  }
+
+  function loadAllFonts(){
+    return loadFontFaces('"Noto Sans SC"',['400','600','700'],3200);
+  }
+
+  /* ---------- 颜色 ---------- */
+  function normHex(c){
+    var s=String(c||'').trim();
+    if(!s) return '';
+    if(s.charAt(0)!=='#') s='#'+s;
+    if(/^#[0-9a-fA-F]{3}$/.test(s)) s='#'+s[1]+s[1]+s[2]+s[2]+s[3]+s[3];
+    return /^#[0-9a-fA-F]{6}$/.test(s)?s.toLowerCase():'';
+  }
+
+  function lumOf(hex){
+    var h=hex.replace('#','');
+    var r=parseInt(h.substr(0,2),16)/255;
+    var g=parseInt(h.substr(2,2),16)/255;
+    var b=parseInt(h.substr(4,2),16)/255;
+    return 0.2126*r+0.7152*g+0.0722*b;
+  }
+
+  function setTextColor(c,remember){
+    var hex=normHex(c)||'#ffffff';
+    textColor=hex;
+    t1.style.color=hex;
+    t2.style.color=hex;
+    var shadow=lumOf(hex)>0.62
+      ? '0 1px 3px rgba(0,0,0,0.35),0 4px 14px rgba(0,0,0,0.18)'
+      : '0 1px 3px rgba(255,255,255,0.26),0 4px 14px rgba(255,255,255,0.12)';
+    t1.style.textShadow=shadow;
+    t2.style.textShadow=shadow;
+
+    var matched=false;
+    var kids=colorStrip.children;
+    for(var i=0;i<kids.length;i++){
+      var v=kids[i].getAttribute('data-color');
+      if(v&&normHex(v)===hex){kids[i].classList.add('on');matched=true;}
+      else{kids[i].classList.remove('on');}
+    }
+    var pickBtn=$('pickWrap');
+    if(pickBtn) pickBtn.classList.toggle('on',!matched);
+    var cin=$('colorIn');
+    if(cin&&normHex(cin.value)!==hex){try{cin.value=hex;}catch(e){}}
+
+    if(remember!==false){try{localStorage.setItem(KEY_COLOR,hex);}catch(e){}}
+  }
+
+  /* ---------- 字体 / 字重 ---------- */
+  function applyFontFamily(after){
+    var f=FONTS[fontIdx]||FONTS[3];
+    try{txt.style.setProperty('font-family',f.stack,'important');}
+    catch(e){txt.style.fontFamily=f.stack;}
+    fit();
+    if(f.probe){
+      loadFontFaces(f.probe,['400','600','700'],2000).then(function(){
+        fit();
+        if(after) after();
+      });
     }else{
-      t2.style.marginRight='0';
-      t2.style.marginTop=gap;
+      if(after) after();
     }
   }
 
-  function fit(){
-    var availW=Math.max(10,inner.clientWidth-PAD*2);
-    var availH=Math.max(10,inner.clientHeight-PAD*2);
-    var isV=cap.classList.contains('vt');
-    txt.style.width=isV?'auto':availW+'px';
-    txt.style.height=isV?availH+'px':'auto';
-    var f=Math.min(isV?availH*0.13:availW*0.15,64);
-    var guard=0;
-    for(;;){
-      applyFont(f,isV);
-      var w=txt.getBoundingClientRect().width;
-      var h=txt.getBoundingClientRect().height;
-      var over=isV?(w>availW+0.6):(h>availH+0.6);
-      if(!over||f<=7||guard++>90) break;
-      f=Math.max(7,f*0.93);
+  function applyWeight(){
+    var w=WEIGHTS[weightIdx]||WEIGHTS[0];
+    txt.style.setProperty('font-weight',String(w.w),'important');
+    t1.style.setProperty('font-weight',String(w.w),'important');
+    t2.style.setProperty('font-weight',String(w.w),'important');
+    fit();
+    requestAnimationFrame(function(){fit();});
+  }
+
+  /* ---------- 排版 ---------- */
+  function lineRatio(f){
+    var r;
+    if(f>=42) r=1.85;
+    else if(f>=30) r=1.72;
+    else if(f>=20) r=1.6;
+    else r=1.5;
+
+    var len=(t1.textContent||'').length+(t2.textContent||'').length;
+    if(len>60) r-=0.03;
+    if(len>120) r-=0.04;
+    if(len>180) r-=0.03;
+
+    if(r<1.34) r=1.34;
+    if(r>1.95) r=1.95;
+    return r;
+  }
+
+  function applySize(f,isV){
+    var ratio=lineRatio(f);
+    t1.style.fontSize=f.toFixed(2)+'px';
+    t1.style.lineHeight=ratio.toFixed(2);
+    t2.style.fontSize=(f*0.56).toFixed(2)+'px';
+    t2.style.lineHeight=ratio.toFixed(2);
+    if(isV){
+      t2.style.paddingTop='0';
+      t2.style.paddingRight=(t1.textContent?f*0.3:0).toFixed(1)+'px';
+    }else{
+      t2.style.paddingRight='0';
+      t2.style.paddingTop=(t2.textContent?f*0.3:0).toFixed(1)+'px';
     }
+  }
+
+  function measureFits(f,availW,availH,isV){
+    applySize(f,isV);
+    var r=txt.getBoundingClientRect();
+    return (r.height<=availH+0.8)&&(r.width<=availW+0.8);
+  }
+
+  function fit(){
+    var isV=cap.classList.contains('vt');
+    var pads=[40,32,26,20];
+    var chosen=null;
+
+    for(var p=0;p<pads.length;p++){
+      var pad=pads[p];
+      inner.style.padding=pad+'px';
+
+      var availW=inner.clientWidth-pad*2;
+      var availH=inner.clientHeight-pad*2;
+      if(availW<30||availH<30) continue;
+
+      if(isV){
+        txt.style.width='max-content';
+        txt.style.maxWidth=availW+'px';
+        txt.style.height=availH+'px';
+      }else{
+        txt.style.height='auto';
+        txt.style.width='max-content';
+        txt.style.maxWidth=availW+'px';
+      }
+
+      var maxF=isV
+        ? Math.min(availW*0.26,availH*0.34,100)
+        : Math.min(availW*0.30,availH*0.40,110);
+      var minF=Math.min(MIN_READ,maxF);
+
+      if(measureFits(minF,availW,availH,isV)){
+        chosen={availW:availW,availH:availH,minF:minF,maxF:maxF};
+        break;
+      }
+    }
+
+    if(!chosen){
+      var pad=pads[pads.length-1];
+      inner.style.padding=pad+'px';
+      var aw=Math.max(30,inner.clientWidth-pad*2);
+      var ah=Math.max(30,inner.clientHeight-pad*2);
+      if(isV){
+        txt.style.width='max-content';
+        txt.style.maxWidth=aw+'px';
+        txt.style.height=ah+'px';
+      }else{
+        txt.style.height='auto';
+        txt.style.width='max-content';
+        txt.style.maxWidth=aw+'px';
+      }
+      var hard=Math.min(MIN_HARD,aw*0.30,ah*0.40);
+      chosen={availW:aw,availH:ah,minF:hard,maxF:Math.max(hard,Math.min(aw*0.30,ah*0.40,110))};
+    }
+
+    var lo=chosen.minF,hi=chosen.maxF;
+
+    if(measureFits(hi,chosen.availW,chosen.availH,isV)){applySize(hi,isV);return;}
+
+    if(measureFits(lo,chosen.availW,chosen.availH,isV)){
+      for(var i=0;i<18;i++){
+        var mid=(lo+hi)/2;
+        if(measureFits(mid,chosen.availW,chosen.availH,isV)) lo=mid; else hi=mid;
+      }
+      applySize(lo,isV);
+      return;
+    }
+
+    var f=lo,guard=0;
+    while(f>MIN_SAFE&&!measureFits(f,chosen.availW,chosen.availH,isV)&&guard++<40){
+      f=Math.max(MIN_SAFE,f*0.93);
+    }
+    applySize(f,isV);
   }
 
   function layout(){
@@ -337,7 +621,6 @@ body{
     cap.style.width=cw+'px';
     cap.style.height=ch+'px';
     cap.style.borderRadius=Math.round(cw*0.055)+'px';
-    inner.style.padding=PAD+'px';
     fit();
   }
 
@@ -357,9 +640,8 @@ body{
     for(var k=0;k<kids.length;k++) kids[k].classList.toggle('active',k===index);
   }
 
-  /* ---------- 模板：背景直接刷在卡片上 ---------- */
+  /* ---------- 卡片背景 ---------- */
   function apply(i){
-    cur=i;
     var t=TPL[i];
     cap.style.background=t.bg;
     cap.style.backgroundSize='cover';
@@ -404,12 +686,6 @@ body{
     }
     var ck=kids[TPL.length]?kids[TPL.length].querySelector('.lock'):null;
     if(ck&&vip){ck.parentNode.removeChild(ck);}
-    updateVBtn();
-  }
-
-  function updateVBtn(){
-    var isV=cap.classList.contains('vt');
-    vBtn.textContent=(isV?'竖排':'横排')+(vip?'':' 🔒');
   }
 
   /* ---------- 付费 ---------- */
@@ -494,6 +770,7 @@ body{
     var vw=document.documentElement.clientWidth||window.innerWidth;
     var vh=document.documentElement.clientHeight||window.innerHeight;
     var scale=isMobile()?2:3;
+    var f=FONTS[fontIdx]||FONTS[3];
 
     function restore(){
       cap.classList.remove('capture');
@@ -502,26 +779,29 @@ body{
       busy=false;
     }
 
-    requestAnimationFrame(function(){
+    loadFontFaces(f.probe,['400','600','700'],2000).then(function(){
+      fit();
       requestAnimationFrame(function(){
-        setTimeout(function(){
-          if(!window.html2canvas){restore();toast('截图库加载失败，请检查网络');return;}
-          html2canvas(el,baseOptions(W,H,scale,vw,vh))
-            .then(function(canvas){
-              if(!canvas||!canvas.height||Math.abs(canvas.width/canvas.height-0.75)>0.02){
-                throw new Error('bad');
-              }
-              return canvas.toDataURL('image/png');
-            })
-            .then(function(url){
-              restore();
-              showShot(url);
-            })
-            .catch(function(){
-              restore();
-              toast('生成失败，请稍后重试');
-            });
-        },60);
+        requestAnimationFrame(function(){
+          setTimeout(function(){
+            if(!window.html2canvas){restore();toast('截图库加载失败，请检查网络');return;}
+            html2canvas(el,baseOptions(W,H,scale,vw,vh))
+              .then(function(canvas){
+                if(!canvas||!canvas.height||Math.abs(canvas.width/canvas.height-0.75)>0.02){
+                  throw new Error('bad');
+                }
+                return canvas.toDataURL('image/png');
+              })
+              .then(function(url){
+                restore();
+                showShot(url);
+              })
+              .catch(function(){
+                restore();
+                toast('生成失败，请稍后重试');
+              });
+          },60);
+        });
       });
     });
   }
@@ -550,7 +830,6 @@ body{
       row.appendChild(b);
     });
 
-    /* 自定义传图按钮（带锁） */
     var cb=document.createElement('button');
     cb.type='button';
     cb.className='sw';
@@ -575,9 +854,81 @@ body{
     row.appendChild(cb);
   }
 
+  function buildColors(){
+    COLORS.forEach(function(c){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='csw';
+      b.style.background=c;
+      b.setAttribute('data-color',c);
+      b.addEventListener('click',function(){setTextColor(c);});
+      colorStrip.appendChild(b);
+    });
+
+    var wrap=document.createElement('label');
+    wrap.className='csw pick';
+    wrap.id='pickWrap';
+    wrap.setAttribute('aria-label','自定义文字颜色');
+
+    var ico=document.createElement('span');
+    ico.textContent='＋';
+
+    var inp=document.createElement('input');
+    inp.type='color';
+    inp.id='colorIn';
+    inp.value=textColor;
+    inp.setAttribute('aria-label','自定义文字颜色');
+    inp.addEventListener('input',function(){setTextColor(inp.value);});
+    inp.addEventListener('change',function(){setTextColor(inp.value);});
+    inp.addEventListener('click',function(e){e.stopPropagation();});
+
+    wrap.appendChild(ico);
+    wrap.appendChild(inp);
+    colorStrip.appendChild(wrap);
+  }
+
+  function buildFontSelects(){
+    FONTS.forEach(function(f,i){
+      var o=document.createElement('option');
+      o.value=String(i);
+      o.textContent=f.name;
+      fontSel.appendChild(o);
+    });
+    WEIGHTS.forEach(function(w,i){
+      var o=document.createElement('option');
+      o.value=String(i);
+      o.textContent=w.name;
+      weightSel.appendChild(o);
+    });
+
+    weightIdx=(weightIdx>=0&&weightIdx<WEIGHTS.length)?weightIdx:0;
+    fontIdx=(fontIdx>=0&&fontIdx<FONTS.length)?fontIdx:3;
+    fontSel.value=String(fontIdx);
+    weightSel.value=String(weightIdx);
+    applyWeight();
+
+    fontSel.addEventListener('change',function(){
+      fontIdx=parseInt(fontSel.value,10)||0;
+      try{localStorage.setItem(KEY_FONT,String(fontIdx));}catch(e){}
+      applyFontFamily();
+    });
+    weightSel.addEventListener('change',function(){
+      weightIdx=parseInt(weightSel.value,10)||0;
+      try{localStorage.setItem(KEY_WEIGHT,String(weightIdx));}catch(e){}
+      applyWeight();
+    });
+  }
+
+  function toggleVt(){
+    var on=cap.classList.toggle('vt');
+    vBtn.textContent=on?'横排':'竖排';
+    fit();
+  }
+
   function bind(){
     ta.addEventListener('input',render);
     saveBtn.addEventListener('click',exportImage);
+    vBtn.addEventListener('click',toggleVt);
 
     fileIn.addEventListener('change',function(){
       var f=fileIn.files&&fileIn.files[0];
@@ -593,16 +944,6 @@ body{
       fr.readAsDataURL(f);
     });
 
-    vBtn.addEventListener('click',function(){
-      var act=function(){
-        cap.classList.toggle('vt');
-        updateVBtn();
-        fit();
-      };
-      if(!vip){openPay(act);return;}
-      act();
-    });
-
     payOk.addEventListener('click',confirmPay);
     payCancel.addEventListener('click',closePay);
     payCode.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();confirmPay();}});
@@ -615,7 +956,7 @@ body{
 
     document.addEventListener('contextmenu',function(e){
       var t=e.target;
-      if(t&&t.closest&&(t.closest('textarea')||t.closest('input')||t.closest('#shotImg'))) return;
+      if(t&&t.closest&&(t.closest('textarea')||t.closest('input')||t.closest('select')||t.closest('#shotImg'))) return;
       e.preventDefault();
     });
     document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
@@ -626,15 +967,29 @@ body{
     if(window.ResizeObserver){
       try{new ResizeObserver(function(){layout();}).observe(stage);}catch(e){}
     }
-    if(document.fonts&&document.fonts.ready){
-      document.fonts.ready.then(function(){layout();}).catch(function(){});
-    }
   }
 
   function start(){
+    try{
+      var fi=parseInt(localStorage.getItem(KEY_FONT)||'3',10);
+      if(fi>=0&&fi<FONTS.length) fontIdx=fi;
+      var wi=parseInt(localStorage.getItem(KEY_WEIGHT)||'0',10);
+      if(wi>=0&&wi<WEIGHTS.length) weightIdx=wi;
+    }catch(e){}
+
     buildSwatches();
+    buildColors();
+    buildFontSelects();
+
+    var saved='';
+    try{saved=localStorage.getItem(KEY_COLOR)||'';}catch(e){}
+    setTextColor(saved||'#ffffff',false);
+
+    render();
+    applyFontFamily();
     bind();
     layout();
+
     var idx=0;
     try{
       var last=localStorage.getItem(KEY_LAST);
@@ -643,9 +998,14 @@ body{
       }
     }catch(e){}
     apply(idx);
-    render();
-    updateVBtn();
+    vBtn.textContent='竖排';
     requestAnimationFrame(function(){layout();render();});
+
+    loadAllFonts().then(function(){
+      layout();
+      render();
+      fit();
+    });
   }
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start);
