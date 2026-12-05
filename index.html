@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>文字卡片生成器</title>
 
-<!-- 思源黑体（可变字体，国内可访问镜像） -->
 <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400..700&display=swap">
 
@@ -41,7 +40,6 @@ body{
   flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
 }
 
-/* ===== 卡片 ===== */
 #capture-area{
   position:relative;
   overflow:hidden;
@@ -66,7 +64,6 @@ body{
   display:flex;align-items:center;justify-content:center;
 }
 
-/* 文字块：先吃满横向空间，宽度不够时才自然折行 */
 #txt{
   display:block;
   width:max-content;
@@ -102,14 +99,24 @@ body{
 }
 #t2{opacity:0.7;}
 
-/* 手动切换后才启用竖排 */
+/* 竖排：两段都参与排版，各占满整列高度并自动向右展开多列 */
 #capture-area.vt #txt{
   writing-mode:vertical-rl;
   text-orientation:mixed;
   text-align:center;
 }
+#capture-area.vt #t1,
+#capture-area.vt #t2{
+  height:100%;
+  width:auto;
+  max-height:100%;
+  white-space:pre-wrap;
+  word-break:normal;
+  overflow-wrap:break-word;
+  overflow:visible;
+  text-overflow:clip;
+}
 
-/* ===== 操作区 ===== */
 #panel{flex:0 0 auto;display:flex;flex-direction:column;gap:9px;}
 #ta{
   width:100%;height:58px;resize:none;border:1px solid rgba(255,255,255,.08);outline:none;
@@ -149,7 +156,6 @@ body{
   box-shadow:none;
 }
 
-/* ===== 文字颜色 ===== */
 #colorStrip{
   display:flex;align-items:center;gap:10px;
   overflow-x:auto;overflow-y:hidden;padding:2px;
@@ -179,7 +185,6 @@ body{
 .csw.pick input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
 .csw.pick input[type=color]::-webkit-color-swatch{border:none;}
 
-/* ===== 字体 / 字重 ===== */
 #styleRow{display:flex;gap:9px;}
 .selWrap{
   flex:1 1 0;min-width:0;position:relative;
@@ -216,7 +221,6 @@ body{
 #save:active{transform:scale(.975);opacity:.88;}
 #save:disabled{opacity:.55;transform:none;}
 
-/* ===== 付费弹窗 ===== */
 #payMask{
   position:fixed;inset:0;z-index:30;padding:22px;
   background:rgba(6,6,8,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
@@ -262,7 +266,6 @@ body{
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .shake{animation:shake .35s ease;}
 
-/* ===== 截图结果层 ===== */
 #shot{
   position:fixed;inset:0;z-index:60;background:#000;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
@@ -534,6 +537,23 @@ body{
     }
   }
 
+  /* 竖排测量时必须放开 max-width，否则盒子被夹住、内容被静默裁掉 */
+  function applyBox(availW,availH,isV){
+    if(isV){
+      txt.style.width='max-content';
+      txt.style.maxWidth='none';
+      txt.style.height=availH+'px';
+      t1.style.height=availH+'px';
+      t2.style.height=availH+'px';
+    }else{
+      txt.style.width='max-content';
+      txt.style.maxWidth=availW+'px';
+      txt.style.height='auto';
+      t1.style.height='';
+      t2.style.height='';
+    }
+  }
+
   function measureFits(f,availW,availH,isV){
     applySize(f,isV);
     var r=txt.getBoundingClientRect();
@@ -553,15 +573,7 @@ body{
       var availH=inner.clientHeight-pad*2;
       if(availW<30||availH<30) continue;
 
-      if(isV){
-        txt.style.width='max-content';
-        txt.style.maxWidth=availW+'px';
-        txt.style.height=availH+'px';
-      }else{
-        txt.style.height='auto';
-        txt.style.width='max-content';
-        txt.style.maxWidth=availW+'px';
-      }
+      applyBox(availW,availH,isV);
 
       var maxF=isV
         ? Math.min(availW*0.26,availH*0.34,100)
@@ -579,15 +591,7 @@ body{
       inner.style.padding=pad+'px';
       var aw=Math.max(30,inner.clientWidth-pad*2);
       var ah=Math.max(30,inner.clientHeight-pad*2);
-      if(isV){
-        txt.style.width='max-content';
-        txt.style.maxWidth=aw+'px';
-        txt.style.height=ah+'px';
-      }else{
-        txt.style.height='auto';
-        txt.style.width='max-content';
-        txt.style.maxWidth=aw+'px';
-      }
+      applyBox(aw,ah,isV);
       var hard=Math.min(MIN_HARD,aw*0.30,ah*0.40);
       chosen={availW:aw,availH:ah,minF:hard,maxF:Math.max(hard,Math.min(aw*0.30,ah*0.40,110))};
     }
@@ -922,7 +926,12 @@ body{
   function toggleVt(){
     var on=cap.classList.toggle('vt');
     vBtn.textContent=on?'横排':'竖排';
+    /* 切换后清掉上一模式的尺寸残留，再完整重排一次 */
+    t1.style.height='';
+    t2.style.height='';
+    txt.style.height='auto';
     fit();
+    requestAnimationFrame(function(){ render(); fit(); });
   }
 
   function bind(){
