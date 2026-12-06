@@ -21,7 +21,7 @@ html,body{
 }
 html{background:#0a0a0a;}
 
-body,#ta,#resetBtn,#save,#saveAnim,#backBtn,#payBox,.swn,.phead,#colorStrip,#fxRow,#frameRow,#styleModeRow,#sizeRow,#fontRow,.fopt{
+body,#ta,#resetBtn,#save,#saveAnim,#backBtn,#payBox,.swn,.phead,#colorStrip,#fxRow,#frameRow,#styleModeRow,#sizeRow,.fopt{
   font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
 
@@ -231,11 +231,11 @@ body{
 .pbody{display:none;flex-direction:column;gap:4px;padding-top:2px;}
 .pbody.show{display:flex;}
 
-#fxRow,#styleModeRow,#frameRow,#fontRow{
+#fxRow,#styleModeRow,#frameRow{
   display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:1px 0;
   touch-action:pan-x;scrollbar-width:none;
 }
-#fxRow::-webkit-scrollbar,#styleModeRow::-webkit-scrollbar,#frameRow::-webkit-scrollbar,#fontRow::-webkit-scrollbar{display:none;}
+#fxRow::-webkit-scrollbar,#styleModeRow::-webkit-scrollbar,#frameRow::-webkit-scrollbar{display:none;}
 
 #tplRow{
   display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:1px 0;
@@ -463,16 +463,6 @@ body{
           <div id="colorStrip"></div>
         </div>
       </div>
-      <div class="col">
-        <button class="phead duo" type="button" data-key="font">
-          <span class="lb2">字体</span>
-          <span class="pv" id="fontVal">思源黑体</span>
-          <span class="car">▾</span>
-        </button>
-        <div class="pbody" data-body="font">
-          <div id="fontRow"></div>
-        </div>
-      </div>
     </div>
 
     <button class="phead" type="button" data-key="framebg">
@@ -536,9 +526,9 @@ body{
   var stage=$('stage'),cap=$('capture-area'),
       inner=$('inner'),txt=$('txt'),ta=$('ta'),
       row=$('tplRow'),colorStrip=$('colorStrip'),fxRow=$('fxRow'),frameRow=$('frameRow'),
-      styleModeRow=$('styleModeRow'),fontRow=$('fontRow'),
+      styleModeRow=$('styleModeRow'),
       typeVal=$('typeVal'),colorVal=$('colorVal'),colorDot=$('colorDot'),
-      fontVal=$('fontVal'),frameVal=$('frameVal'),
+      frameVal=$('frameVal'),
       sizeRange=$('sizeRange'),sizeVal=$('sizeVal'),
       resetBtn=$('resetBtn'),saveBtn=$('save'),saveAnimBtn=$('saveAnim'),fileIn=$('fileIn'),
       payMask=$('payMask'),payBox=$('payBox'),payCode=$('payCode'),payErr=$('payErr'),
@@ -546,7 +536,6 @@ body{
       dlBtn=$('dlBtn'),backBtn=$('backBtn'),toastEl=$('toast');
 
   var KEY_VIP='tcard_vip_v1', KEY_LAST='tcard_last_v1', KEY_COLOR='tcard_color_v1',
-      KEY_FONT='tcard_font_v1',
       KEY_CHARPOS='tcard_charpos_v1', KEY_FX='tcard_fx_v1', KEY_SIZE='tcard_size_v1',
       KEY_FRAME='tcard_frame_v1', KEY_STYLEMODE='tcard_stylemode_v1';
 
@@ -635,7 +624,6 @@ body{
     if(typeVal) typeVal.textContent=(FX[fxMode]||FX[0]).name+'・'+(STYLE_MODES[styleMode]||STYLE_MODES[0]).name;
     if(colorVal) colorVal.textContent=COLOR_NAMES[normHex(textColor)]||'自定义';
     if(colorDot) colorDot.style.background=textColor;
-    if(fontVal) fontVal.textContent=(FONTS[fontIdx]||FONTS[3]).name;
     if(frameVal) frameVal.textContent=(FRAMES[frameMode]||FRAMES[0]).name+'・'+bgName;
   }
 
@@ -1497,7 +1485,8 @@ body{
       var st=getComputedStyle(txt);
       var stack=st.fontFamily;
       var weight=st.fontWeight||String(currentStyle().weight||400);
-      var color=getComputedStyle(cap).color||textColor;
+      /* 文字颜色取 #txt 的实际颜色，与预览保持一致 */
+      var color=getComputedStyle(txt).color||textColor;
       var strokeColor=getComputedStyle(cap).getPropertyValue('--stroke').trim()||'rgba(0,0,0,.55)';
 
       for(var i=0;i<items.length;i++){
@@ -1965,32 +1954,6 @@ body{
     });
   }
 
-  function markFontActive(){
-    var kids=fontRow.children;
-    for(var i=0;i<kids.length;i++){
-      kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-font-id'),10)===fontIdx);
-    }
-    refreshHeaderVals();
-  }
-
-  function buildFontRow(){
-    FONTS.forEach(function(f,i){
-      var b=document.createElement('button');
-      b.type='button'; b.className='fopt';
-      b.setAttribute('data-font-id',String(i));
-      b.textContent=f.name;
-      if(f.stack) b.style.fontFamily=f.stack;
-      b.addEventListener('click',function(){
-        fontIdx=i;
-        try{localStorage.setItem(KEY_FONT,String(i));}catch(e){}
-        markFontActive();
-        applyFontFamily();
-      });
-      fontRow.appendChild(b);
-    });
-    markFontActive();
-  }
-
   function relayout(){
     requestAnimationFrame(function(){
       layout(); fit(); decorateBlocks(); applyOffsets();
@@ -2103,8 +2066,6 @@ body{
 
   function start(){
     try{
-      var fi=parseInt(localStorage.getItem(KEY_FONT)||'3',10);
-      if(fi>=0&&fi<FONTS.length) fontIdx=fi;
       var xf=parseInt(localStorage.getItem(KEY_FX)||'0',10);
       if(xf>=0&&xf<FX.length) fxMode=xf;
       var fr=parseInt(localStorage.getItem(KEY_FRAME)||'0',10);
@@ -2122,7 +2083,6 @@ body{
     buildFxRow();
     buildFrameRow();
     buildStyleModeRow();
-    buildFontRow();
 
     var fkids=frameRow.children;
     for(var i=0;i<fkids.length;i++){
