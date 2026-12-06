@@ -438,7 +438,7 @@ body{
   </div>
 
   <div id="panel">
-    <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，每个字都可以单独拖动…">愿你所行皆坦途
+    <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，每行整块拖动…">愿你所行皆坦途
 所遇皆温柔 所念皆如愿</textarea>
 
     <button class="phead" type="button" data-key="type">
@@ -948,19 +948,24 @@ body{
   function applyOffsets(){
     var s=getSafe();
     for(var i=0;i<blocks.length;i++){
-      var inEl=blocks[i].firstChild;
+      var blk=blocks[i];
+      var inEl=blk.firstChild;
       if(!inEl) continue;
+
+      var key='L'+i;
+      var o=charPos[key];
+      if(o&&(o.nx||o.ny)){
+        var c=clampOffset(blk,o.nx*s.w,o.ny*s.h);
+        blk.style.transform='translate('+c.dx.toFixed(1)+'px,'+c.dy.toFixed(1)+'px)';
+        blk.__dx=c.dx; blk.__dy=c.dy;
+      }else{
+        blk.style.transform='';
+        blk.__dx=0; blk.__dy=0;
+      }
+
       var chars=inEl.children;
       for(var j=0;j<chars.length;j++){
-        var ch=chars[j];
-        var key=ch.getAttribute('data-key');
-        var o=charPos[key];
-        if(o&&(o.nx||o.ny)){
-          var c=clampOffset(ch,o.nx*s.w,o.ny*s.h);
-          setCharTransform(ch,c.dx,c.dy);
-        }else{
-          setCharTransform(ch,0,0);
-        }
+        setCharTransform(chars[j],0,0);
       }
     }
   }
@@ -974,8 +979,11 @@ body{
     }catch(e){charPos={};}
   }
 
-  function attachCharDrag(el,key){
+  /* 整行拖拽：一行文字作为一个整体移动，不逐字选中 */
+  function attachLineDrag(el,key){
     var st=null;
+    el.style.cursor='grab';
+    el.style.touchAction='none';
     el.addEventListener('pointerdown',function(e){
       if(e.button!==undefined&&e.button!==0) return;
       e.preventDefault(); e.stopPropagation();
@@ -983,6 +991,7 @@ body{
       var o=charPos[key]||{nx:0,ny:0};
       st={startX:e.clientX,startY:e.clientY,baseX:o.nx*s.w,baseY:o.ny*s.h,curX:o.nx*s.w,curY:o.ny*s.h};
       el.classList.add('dragging');
+      el.style.cursor='grabbing';
       try{el.setPointerCapture(e.pointerId);}catch(err){}
     });
     el.addEventListener('pointermove',function(e){
@@ -993,7 +1002,7 @@ body{
       var dy=st.baseY+(e.clientY-st.startY);
       var c=clampOffset(el,dx,dy);
       st.curX=c.dx; st.curY=c.dy;
-      setCharTransform(el,c.dx,c.dy);
+      el.style.transform='translate('+c.dx.toFixed(1)+'px,'+c.dy.toFixed(1)+'px)';
     },{passive:false});
     function endDrag(e){
       if(!st) return;
@@ -1001,12 +1010,13 @@ body{
       charPos[key]={nx:st.curX/s.w,ny:st.curY/s.h};
       saveCharPos();
       el.classList.remove('dragging');
+      el.style.cursor='grab';
       st=null;
       if(e&&e.pointerId!==undefined&&el.releasePointerCapture){
         try{el.releasePointerCapture(e.pointerId);}catch(err){}
       }
       if(fxMode===3){
-        var holder=el.parentNode;
+        var holder=el.firstChild;
         if(holder&&holder.classList&&holder.classList.contains('in')){
           holder.classList.remove('snap');
           void holder.offsetWidth;
@@ -1114,7 +1124,10 @@ body{
     charPos={};
     try{localStorage.removeItem(KEY_CHARPOS);}catch(e){}
     for(var i=0;i<blocks.length;i++){
-      var inEl=blocks[i].firstChild;
+      var blk=blocks[i];
+      var inEl=blk.firstChild;
+      blk.style.transform='';
+      blk.__dx=0; blk.__dy=0;
       if(!inEl) continue;
       inEl.classList.remove('snap');
       inEl.style.transform='';
@@ -1153,14 +1166,13 @@ body{
         var ch=document.createElement('span');
         ch.className='ch';
         ch.textContent=chars[ci]===' '?'\u00A0':chars[ci];
-        var key=li+':'+ci;
-        ch.setAttribute('data-key',key);
+        ch.setAttribute('data-key',li+':'+ci);
         inEl.appendChild(ch);
-        attachCharDrag(ch,key);
       }
       lineEl.appendChild(inEl);
       txt.appendChild(lineEl);
       blocks.push(lineEl);
+      attachLineDrag(lineEl,'L'+li);
     }
     fit(); decorateBlocks(); applyOffsets();
   }
@@ -1374,7 +1386,7 @@ body{
     });
   }
 
-  /* ---------- 静态图：不经 html2canvas，直接原生 canvas 绘制 ---------- */
+  /* ---------- 静态图：JPEG 0.95，白底，不经 html2canvas ---------- */
   function exportImage(){
     if(busy) return;
     busy=true;
@@ -1463,6 +1475,10 @@ body{
       canvas.height=H;
       var ctx=canvas.getContext('2d');
 
+      /* 无透明需求：先铺白底，再画背景 */
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(0,0,W,H);
+
       if(hasImg){
         ctx.drawImage(originalBgImage,sx,sy,sw,sh,0,0,W,H);
         console.log('[导出] 原图：'+originalBgImage.naturalWidth+'×'+originalBgImage.naturalHeight);
@@ -1526,7 +1542,7 @@ body{
       }
 
       var url;
-      try{url=canvas.toDataURL('image/png');}
+      try{url=canvas.toDataURL('image/jpeg',0.95);}
       catch(err){console.error(err);fail('生成失败，请稍后重试');return;}
 
       done();
