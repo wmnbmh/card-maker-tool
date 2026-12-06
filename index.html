@@ -61,6 +61,11 @@ body{
 }
 #capture-area.capture .in{animation:none !important;}
 
+#bgCanvas{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  z-index:1;display:none;pointer-events:none;
+}
+
 #capture-area:after{
   content:"";
   position:absolute;
@@ -430,6 +435,7 @@ body{
 <div id="app">
   <div id="stage">
     <div id="capture-area" data-fx="0" data-frame="0" data-style="0">
+      <canvas id="bgCanvas" aria-hidden="true"></canvas>
       <div id="inner">
         <div id="txt"></div>
       </div>
@@ -533,7 +539,7 @@ body{
   'use strict';
   var $=function(id){return document.getElementById(id);};
   var stage=$('stage'),cap=$('capture-area'),
-      inner=$('inner'),txt=$('txt'),ta=$('ta'),
+      inner=$('inner'),txt=$('txt'),ta=$('ta'),bgCanvas=$('bgCanvas'),
       row=$('tplRow'),colorStrip=$('colorStrip'),fxRow=$('fxRow'),frameRow=$('frameRow'),
       styleModeRow=$('styleModeRow'),fontRow=$('fontRow'),
       typeVal=$('typeVal'),colorVal=$('colorVal'),colorDot=$('colorDot'),
@@ -615,6 +621,11 @@ body{
 
   var blocks=[];
   var charPos={};
+
+  /* 背景原图：整个流程只持有这一份原始 File 解码结果，不生成缩略图、不经过 canvas 压缩 */
+  var originalBgImage=null;
+  var originalBgUrl='';
+  var bgReady=Promise.resolve();
 
   function toast(msg){
     toastEl.textContent=msg;
@@ -850,6 +861,7 @@ body{
     cap.style.setProperty('--fa',Math.round(cw*0.055)+'px');
     fit();
     applyOffsets();
+    if(originalBgImage) drawBgCanvas();
   }
 
   function getSafe(){
@@ -1115,7 +1127,9 @@ body{
 
   function apply(i){
     var t=TPL[i];
+    if(bgCanvas) bgCanvas.style.display='none';
     cap.style.background=t.bg;
+    cap.style.backgroundImage='none';
     cap.style.backgroundSize='cover';
     cap.style.backgroundPosition='center center';
     cap.style.backgroundRepeat='no-repeat';
@@ -1135,9 +1149,44 @@ body{
     apply(i);
   }
 
+  /* 背景预览：按 DPR 开 canvas，decode 完只画一次，不经过 CSS 拉伸铺满 */
+  function drawBgCanvas(){
+    if(!bgCanvas) return;
+    if(!originalBgImage||!originalBgImage.naturalWidth){
+      bgCanvas.style.display='none';
+      return;
+    }
+    var cw=cap.clientWidth||1;
+    var ch=cap.clientHeight||1;
+    var dpr=Math.min(window.devicePixelRatio||1,3);
+    var W=Math.max(1,Math.round(cw*dpr));
+    var H=Math.max(1,Math.round(ch*dpr));
+    if(bgCanvas.width!==W||bgCanvas.height!==H){
+      bgCanvas.width=W;
+      bgCanvas.height=H;
+    }
+    var ctx=bgCanvas.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.imageSmoothingEnabled=true;
+    if('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality='high';
+
+    var iw=originalBgImage.naturalWidth;
+    var ih=originalBgImage.naturalHeight;
+    var scale=Math.max(W/iw,H/ih);
+    if(scale>1) scale=1;
+    var dw=iw*scale;
+    var dh=ih*scale;
+    var dx=(W-dw)/2;
+    var dy=(H-dh)/2;
+    ctx.drawImage(originalBgImage,dx,dy,dw,dh);
+    bgCanvas.style.display='block';
+  }
+
   function applyImage(url){
+    if(bgCanvas) bgCanvas.style.display='none';
     cap.style.background='#111114';
-    cap.style.backgroundImage='url("'+url+'")';
+    cap.style.backgroundImage='none';
     cap.style.backgroundSize='cover';
     cap.style.backgroundPosition='center center';
     cap.style.backgroundRepeat='no-repeat';
@@ -1147,6 +1196,7 @@ body{
     try{localStorage.setItem(KEY_LAST,'custom');}catch(e){}
     refreshHeaderVals();
     fit(); decorateBlocks(); applyOffsets();
+    drawBgCanvas();
   }
 
   function openPicker(){try{fileIn.click();}catch(e){}}
@@ -1252,6 +1302,20 @@ body{
       clone.style.borderRadius='0';
       clone.style.boxShadow='none';
 
+      /* cloneNode 不复制 canvas 位图，这里把背景画布原样拷给克隆体 */
+      if(bgCanvas&&bgCanvas.style.display!=='none'){
+        var dstBg=null;
+        var kidsArr=clone.querySelectorAll('canvas');
+        for(var bi=0;bi<kidsArr.length;bi++){
+          if(kidsArr[bi].getAttribute('aria-hidden')==='true'){dstBg=kidsArr[bi];break;}
+        }
+        if(dstBg){
+          dstBg.width=bgCanvas.width;
+          dstBg.height=bgCanvas.height;
+          try{dstBg.getContext('2d').drawImage(bgCanvas,0,0);}catch(e){}
+        }
+      }
+
       /* 冻结动画：静态导出统一锁在时间轴 0% 帧，避免截到随机相位 */
       var faPx=parseFloat(getComputedStyle(cap).getPropertyValue('--fa'))||16;
       var frozenIns=clone.querySelectorAll('.in');
@@ -1335,7 +1399,7 @@ body{
       busy=false;
     }
 
-    loadFontFaces(probe,['400','600','700','800'],2000).then(function(){
+    Promise.all([loadFontFaces(probe,['400','600','700','800'],2000),bgReady]).then(function(){
       fit(); decorateBlocks(); applyOffsets();
       requestAnimationFrame(function(){
         requestAnimationFrame(function(){
@@ -1727,16 +1791,35 @@ body{
 
     fileIn.addEventListener('change',function(){
       var f=fileIn.files&&fileIn.files[0];
+      try{fileIn.value='';}catch(e){}
       if(!f) return;
-      if(!/^image\//.test(f.type||'')){toast('请选择图片文件');try{fileIn.value='';}catch(e){}return;}
-      var fr=new FileReader();
-      fr.onload=function(){
-        applyImage(String(fr.result||''));
-        toast('已设置为卡片背景');
-        try{fileIn.value='';}catch(e){}
-      };
-      fr.onerror=function(){toast('图片读取失败，请重试');try{fileIn.value='';}catch(e){}};
-      fr.readAsDataURL(f);
+      if(!/^image\//.test(f.type||'')){toast('请选择图片文件');return;}
+
+      var nextUrl=URL.createObjectURL(f);
+      var img=new Image();
+      img.decoding='async';
+      bgReady=new Promise(function(res){
+        img.onload=function(){
+          if(!img.naturalWidth||!img.naturalHeight){
+            toast('图片读取失败，请重试');
+            try{URL.revokeObjectURL(nextUrl);}catch(e){}
+            res();
+            return;
+          }
+          if(originalBgUrl){try{URL.revokeObjectURL(originalBgUrl);}catch(e){}}
+          originalBgUrl=nextUrl;
+          originalBgImage=img;
+          applyImage(nextUrl);
+          toast('已设置为卡片背景');
+          res();
+        };
+        img.onerror=function(){
+          toast('图片读取失败，请重试');
+          try{URL.revokeObjectURL(nextUrl);}catch(e){}
+          res();
+        };
+      });
+      img.src=nextUrl;
     });
 
     payOk.addEventListener('click',confirmPay);
