@@ -616,8 +616,9 @@ body{
   var blocks=[];
   var charPos={};
 
-  /* 背景原图：只保留原始 File 的 blob 与解码结果，不生成缩略图、不经过 canvas */
+  /* 背景原图：保存原始 File 与解码后的 HTMLImageElement，不生成缩略图、不经过 canvas */
   var originalBgImage=null;
+  var originalBgFile=null;
   var originalBgUrl='';
   var bgReady=Promise.resolve();
 
@@ -1121,7 +1122,6 @@ body{
   function apply(i){
     var t=TPL[i];
     cap.style.background=t.bg;
-    cap.style.backgroundImage='none';
     cap.style.backgroundSize='cover';
     cap.style.backgroundPosition='center center';
     cap.style.backgroundRepeat='no-repeat';
@@ -1240,7 +1240,7 @@ body{
     return /Android|iPhone|iPad|iPod|Windows Phone|MicroMessenger|HarmonyOS|Mobile/i.test(navigator.userAgent)||window.innerWidth<820;
   }
 
-  /* ===== 只克隆卡片本体，保证只截卡片、分辨率足够 ===== */
+  /* ===== 只克隆卡片本体，供动态图取底图使用 ===== */
   function captureCardOnly(scale,withoutText){
     return new Promise(function(resolve,reject){
       if(!window.html2canvas){reject(new Error('lib'));return;}
@@ -1259,7 +1259,7 @@ body{
       clone.style.borderRadius='0';
       clone.style.boxShadow='none';
 
-      /* 冻结动画：静态导出统一锁在时间轴 0% 帧，避免截到随机相位 */
+      /* 冻结动画：统一锁在时间轴 0% 帧，避免截到随机相位 */
       var faPx=parseFloat(getComputedStyle(cap).getPropertyValue('--fa'))||16;
       var frozenIns=clone.querySelectorAll('.in');
       for(var fi=0;fi<frozenIns.length;fi++){
@@ -1323,7 +1323,7 @@ body{
     });
   }
 
-  /* ---------- 静态图 ---------- */
+  /* ---------- 静态图：不经 html2canvas，直接原生 canvas 绘制 ---------- */
   function exportImage(){
     if(busy) return;
     busy=true;
@@ -1335,53 +1335,258 @@ body{
 
     var probe=currentStyle().hand?'':((FONTS[fontIdx]||FONTS[3]).probe);
 
-    var cw=Math.max(1,Math.round(cap.clientWidth));
-    var ch=Math.max(1,Math.round(cap.clientHeight));
-    var shortSide=Math.min(cw,ch);
-
-    /* 短边至少 2000px；原图更大时按卡片比例继续放大，但不超过原图像素 */
-    var scale=Math.max(1,2000/shortSide);
-    if(originalBgImage&&originalBgImage.naturalWidth){
-      var imgScale=Math.min(originalBgImage.naturalWidth/cw,originalBgImage.naturalHeight/ch);
-      if(imgScale>scale) scale=imgScale;
-    }
-
-    /* 画布上限保护，避免超出移动端 canvas 面积限制 */
-    var MAX_PIXELS=16777216;
-    var MAX_SIDE=8192;
-    if(cw*scale>MAX_SIDE||ch*scale>MAX_SIDE||(cw*scale)*(ch*scale)>MAX_PIXELS){
-      var lim=Math.min(MAX_SIDE/cw,MAX_SIDE/ch,Math.sqrt(MAX_PIXELS/(cw*ch)));
-      if(lim>0&&lim<scale) scale=lim;
-    }
-    scale=Math.max(1,scale);
-    scale=Math.round(scale*1000)/1000;
-
-    console.log('[导出] 卡片CSS：'+cw+'×'+ch+'，scale：'+scale+'，画布：'+Math.round(cw*scale)+'×'+Math.round(ch*scale));
-    if(originalBgImage&&originalBgImage.naturalWidth){
-      console.log('[导出] 背景原图：'+originalBgImage.naturalWidth+'×'+originalBgImage.naturalHeight);
-    }
-
     function done(){
       saveBtn.disabled=false;
       saveBtn.textContent=label;
       busy=false;
     }
+    function fail(msg){
+      done();
+      toast(msg||'生成失败，请稍后重试');
+    }
 
     Promise.all([loadFontFaces(probe,['400','600','700','800'],2000),bgReady]).then(function(){
-      fit(); decorateBlocks(); applyOffsets();
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){
-          captureCardOnly(scale,false).then(function(res){
-            var url=res.canvas.toDataURL('image/png');
-            done();
-            showShotImage(url);
-          }).catch(function(){
-            done();
-            toast('生成失败，请稍后重试');
-          });
-        });
-      });
+      try{doExport();}catch(err){console.error(err);fail('生成失败，请稍后重试');}
     });
+
+    function doExport(){
+      var cw=Math.max(1,Math.round(cap.clientWidth));
+      var ch=Math.max(1,Math.round(cap.clientHeight));
+
+      var bgUrl=String(cap.style.backgroundImage||'');
+      var hasImg=!!(originalBgImage&&originalBgImage.naturalWidth&&bgUrl.indexOf('blob:')>=0);
+
+      var W,H,K,sx=0,sy=0,sw=0,sh=0;
+      var MAX_SIDE=16384;
+      var MAX_PIXELS=178956970;
+
+      if(hasImg){
+        var iw=originalBgImage.naturalWidth;
+        var ih=originalBgImage.naturalHeight;
+        var cardRatio=cw/ch;
+        var imgRatio=iw/ih;
+        if(imgRatio>cardRatio){
+          sh=ih;
+          sw=Math.round(ih*cardRatio);
+          sx=Math.round((iw-sw)/2);
+          sy=0;
+        }else{
+          sw=iw;
+          sh=Math.round(iw/cardRatio);
+          sx=0;
+          sy=Math.round((ih-sh)/2);
+        }
+        W=sw; H=sh;
+
+        /* 硬性校验：画布必须等于原图裁切有效像素（≥95%），否则直接报错 */
+        if(W<sWidth95(sw)||H<sHeight95(sh)){
+          console.error('[导出] 画布低于原图有效裁切像素的 95%，已中止');
+          fail('导出分辨率不足，请换更大的原图');
+          return;
+        }
+        if(W>MAX_SIDE||H>MAX_SIDE||W*H>MAX_PIXELS){
+          console.error('[导出] 画布超出浏览器 canvas 上限：'+W+'×'+H);
+          fail('原图过大，超出浏览器导出上限');
+          return;
+        }
+        K=W/cw;
+      }else{
+        K=Math.max(2,2000/Math.min(cw,ch));
+        W=Math.max(1,Math.round(cw*K));
+        H=Math.max(1,Math.round(ch*K));
+        if(W>MAX_SIDE||H>MAX_SIDE||W*H>MAX_PIXELS){
+          var lim=Math.min(MAX_SIDE/cw,MAX_SIDE/ch,Math.sqrt(MAX_PIXELS/(cw*ch)));
+          K=lim;
+          W=Math.max(1,Math.round(cw*K));
+          H=Math.max(1,Math.round(ch*K));
+        }
+      }
+
+      var canvas=document.createElement('canvas');
+      canvas.width=W;
+      canvas.height=H;
+      var ctx=canvas.getContext('2d');
+
+      if(hasImg){
+        ctx.drawImage(originalBgImage,sx,sy,sw,sh,0,0,W,H);
+        console.log('[导出] 原图：'+originalBgImage.naturalWidth+'×'+originalBgImage.naturalHeight);
+        console.log('[导出] cover 裁切：sx='+sx+' sy='+sy+' sWidth='+sw+' sHeight='+sh);
+        console.log('[导出] canvas：'+W+'×'+H);
+        console.log('[导出] drawImage：dx=0 dy=0 dWidth='+W+' dHeight='+H);
+      }else{
+        paintCardBg(ctx,W,H);
+        console.log('[导出] 原图：无（纯色/渐变背景）');
+        console.log('[导出] cover 裁切：sx=0 sy=0 sWidth=0 sHeight=0');
+        console.log('[导出] canvas：'+W+'×'+H);
+        console.log('[导出] drawImage：dx=0 dy=0 dWidth='+W+' dHeight='+H);
+      }
+
+      var items=measureItems();
+      var st=getComputedStyle(txt);
+      var stack=st.fontFamily;
+      var weight=st.fontWeight||String(currentStyle().weight||400);
+      var color=getComputedStyle(cap).color||textColor;
+      var strokeColor=getComputedStyle(cap).getPropertyValue('--stroke').trim()||'rgba(0,0,0,.55)';
+
+      for(var i=0;i<items.length;i++){
+        var c=items[i];
+        var x=(c.cx)*K;
+        var y=(c.cy+c.arcY)*K;
+        var fs=c.size*K;
+
+        ctx.save();
+        ctx.globalAlpha=c.alpha;
+        ctx.translate(x,y);
+        if(c.rot) ctx.rotate(c.rot*Math.PI/180);
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.font=weight+' '+fs+'px '+stack;
+        ctx.fillStyle=color;
+
+        if(fxMode===1){
+          ctx.shadowColor='rgba(255,255,255,0.50)';
+          ctx.shadowBlur=10*K;
+        }else if(fxMode===3){
+          ctx.shadowColor='rgba(0,0,0,0.35)';
+          ctx.shadowBlur=8*K;
+          ctx.shadowOffsetY=3*K;
+        }else{
+          ctx.shadowColor='rgba(0,0,0,0.16)';
+          ctx.shadowBlur=6*K;
+          ctx.shadowOffsetY=2*K;
+        }
+        ctx.fillText(c.text,0,0);
+
+        if(fxMode===3){
+          ctx.shadowBlur=0;
+          ctx.shadowOffsetY=0;
+          ctx.lineWidth=2.2*K;
+          ctx.lineJoin='round';
+          ctx.strokeStyle=strokeColor;
+          ctx.strokeText(c.text,0,0);
+          ctx.fillText(c.text,0,0);
+        }
+        ctx.restore();
+      }
+
+      var url;
+      try{url=canvas.toDataURL('image/png');}
+      catch(err){console.error(err);fail('生成失败，请稍后重试');return;}
+
+      done();
+      showShotImage(url);
+      console.log('背景是否直接来自原图：'+(hasImg?'是':'否'));
+    }
+
+    function sWidth95(v){return Math.ceil(v*0.95);}
+    function sHeight95(v){return Math.ceil(v*0.95);}
+
+    function paintCardBg(ctx,W,H){
+      var raw=String(cap.style.background||'');
+      var gi=raw.indexOf('linear-gradient(');
+      if(gi>=0){
+        var end=raw.lastIndexOf(')');
+        var body=raw.slice(gi+'linear-gradient('.length,end);
+        var parts=splitArgs(body);
+        var ang=150;
+        var first=(parts[0]||'').trim();
+        if(/deg$/.test(first)){ang=parseFloat(first)||150;parts.shift();}
+        else if(/^to\s/.test(first)){parts.shift();}
+        var rad=ang*Math.PI/180;
+        var vx=Math.sin(rad), vy=-Math.cos(rad);
+        var len=Math.abs(W*vx)+Math.abs(H*vy);
+        var cx=W/2, cy=H/2;
+        var g=ctx.createLinearGradient(cx-vx*len/2,cy-vy*len/2,cx+vx*len/2,cy+vy*len/2);
+        var stops=[];
+        for(var i=0;i<parts.length;i++){
+          var p=parts[i].trim();
+          if(!p) continue;
+          var m=p.match(/^(.+?)\s+([\d.]+)%$/);
+          if(m) stops.push({c:m[1].trim(),o:Math.min(1,Math.max(0,parseFloat(m[2])/100))});
+          else stops.push({c:p,o:null});
+        }
+        for(var j=0;j<stops.length;j++){
+          var oo=stops[j].o;
+          if(oo===null) oo=stops.length>1?j/(stops.length-1):0;
+          g.addColorStop(oo,stops[j].c);
+        }
+        ctx.fillStyle=g;
+        ctx.fillRect(0,0,W,H);
+      }else{
+        ctx.fillStyle=cap.style.backgroundColor||'#141419';
+        ctx.fillRect(0,0,W,H);
+      }
+    }
+
+    function splitArgs(s){
+      var out=[],depth=0,cur='';
+      for(var i=0;i<s.length;i++){
+        var ch=s.charAt(i);
+        if(ch==='(')depth++;
+        else if(ch===')')depth--;
+        if(ch===','&&depth===0){out.push(cur);cur='';}
+        else cur+=ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function measureItems(){
+      var savedIns=[],savedChs=[];
+      var ins=cap.querySelectorAll('.in');
+      var faPx=parseFloat(getComputedStyle(cap).getPropertyValue('--fa'))||16;
+      for(var i=0;i<ins.length;i++){
+        var el=ins[i];
+        savedIns.push({el:el,tr:el.style.transform,an:el.style.animation,ad:el.style.animationDelay});
+        el.style.animation='none';
+        el.style.animationDelay='0s';
+        if(fxMode===1){
+          var f0=floatOffset(i,0,faPx);
+          el.style.transform='translate('+f0.x.toFixed(2)+'px,'+f0.y.toFixed(2)+'px)';
+        }else{
+          el.style.transform='none';
+        }
+        var chs=el.children;
+        for(var j=0;j<chs.length;j++){
+          savedChs.push({el:chs[j],tr:chs[j].style.transform});
+          chs[j].style.transform='none';
+        }
+      }
+      void cap.offsetWidth;
+
+      var cr=cap.getBoundingClientRect();
+      var out=[];
+      for(var li=0;li<blocks.length;li++){
+        var blk=blocks[li];
+        var inEl=blk.firstChild;
+        if(!inEl) continue;
+        var fpx=parseFloat(blk.style.fontSize)||16;
+        var alpha=(li===0)?1:0.78;
+        var chars=inEl.children;
+        for(var ci=0;ci<chars.length;ci++){
+          var ch=chars[ci];
+          var r=ch.getBoundingClientRect();
+          var arc=ch.__arc||null;
+          out.push({
+            text:ch.textContent==='\u00A0'?' ':ch.textContent,
+            cx:r.left+r.width/2-cr.left,
+            cy:r.top+r.height/2-cr.top,
+            size:fpx,
+            alpha:alpha,
+            rot:arc?arc.rot:0,
+            arcY:arc?arc.ty:0
+          });
+        }
+      }
+
+      for(var a=0;a<savedChs.length;a++){savedChs[a].el.style.transform=savedChs[a].tr;}
+      for(var b=0;b<savedIns.length;b++){
+        savedIns[b].el.style.transform=savedIns[b].tr;
+        savedIns[b].el.style.animation=savedIns[b].an;
+        savedIns[b].el.style.animationDelay=savedIns[b].ad;
+      }
+      return out;
+    }
   }
 
   /* ---------- 动图 ---------- */
@@ -1767,7 +1972,10 @@ body{
       var img=new Image();
       img.decoding='async';
       bgReady=new Promise(function(res){
-        img.onload=function(){
+        var settled=false;
+        function finish(){
+          if(settled) return;
+          settled=true;
           if(!img.naturalWidth||!img.naturalHeight){
             toast('图片读取失败，请重试');
             try{URL.revokeObjectURL(nextUrl);}catch(e){}
@@ -1776,13 +1984,20 @@ body{
           }
           if(originalBgUrl){try{URL.revokeObjectURL(originalBgUrl);}catch(e){}}
           originalBgUrl=nextUrl;
+          originalBgFile=f;
           originalBgImage=img;
           console.log('[背景] 原图尺寸：'+img.naturalWidth+'×'+img.naturalHeight);
           applyImage(nextUrl);
           toast('已设置为卡片背景');
           res();
+        }
+        img.onload=function(){
+          if(img.decode){img.decode().then(finish,finish);}
+          else finish();
         };
         img.onerror=function(){
+          if(settled) return;
+          settled=true;
           toast('图片读取失败，请重试');
           try{URL.revokeObjectURL(nextUrl);}catch(e){}
           res();
