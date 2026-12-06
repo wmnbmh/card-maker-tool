@@ -20,7 +20,7 @@ html,body{
 }
 html{background:#0a0a0a;}
 
-body,#ta,#vBtn,#save,#payBox,.swn,#colorStrip{
+body,#ta,#save,#payBox,.swn,#colorStrip,#fxRow{
   font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
 
@@ -51,12 +51,14 @@ body{
   border:1px solid rgba(255,255,255,0.15);
   box-shadow:0 25px 50px rgba(0,0,0,0.6);
   color:#ffffff;
+  --stroke:rgba(0,0,0,.55);
 }
 #capture-area.capture{
   border-color:transparent !important;
   box-shadow:none !important;
   border-radius:0 !important;
 }
+#capture-area.capture .in{animation:none !important;}
 
 #inner{
   position:absolute;inset:0;z-index:2;overflow:hidden;
@@ -72,12 +74,23 @@ body{
   text-align:center;
   letter-spacing:1px;
   font-weight:400;
+  color:#ffffff;
+  text-shadow:0 1px 3px rgba(0,0,0,0.38),0 4px 14px rgba(0,0,0,0.20);
   font-synthesis:none;
   -webkit-font-synthesis:none;
   font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
 
-#t1,#t2{
+.blk{
+  display:block;
+  width:auto;
+  color:inherit;
+  font-weight:inherit;
+  text-shadow:inherit;
+}
+.blk:not(.first) .in{opacity:0.7;}
+
+.in{
   display:block;
   width:auto;
   white-space:pre-wrap;
@@ -86,35 +99,74 @@ body{
   word-wrap:break-word;
   line-break:strict;
   hyphens:none;
-  text-overflow:clip;
-  overflow:visible;
   text-align:center;
-  color:#ffffff;
+  color:inherit;
   font-weight:inherit;
-  text-shadow:0 1px 3px rgba(0,0,0,0.38),0 4px 14px rgba(0,0,0,0.20);
+  text-shadow:inherit;
   -webkit-font-smoothing:antialiased;
   font-synthesis:none;
   -webkit-font-synthesis:none;
-  font-optical-sizing:auto;
+  transform-origin:center center;
+  will-change:transform;
 }
-#t2{opacity:0.7;}
 
-/* 竖排：两段都参与排版，各占满整列高度并自动向右展开多列 */
-#capture-area.vt #txt{
+/* 单字：独立拖拽单元 */
+.ch{
+  display:inline-block;
+  white-space:pre;
+  touch-action:none;
+  cursor:grab;
+  will-change:transform;
+  -webkit-user-drag:none;
+}
+.ch.dragging{cursor:grabbing;filter:brightness(1.18);}
+
+/* ① 柔光漂浮字 */
+#capture-area[data-fx="1"] .in{
+  text-shadow:
+    0 0 6px rgba(255,255,255,.55),
+    0 0 18px rgba(255,255,255,.35),
+    0 0 34px rgba(255,255,255,.22),
+    0 3px 8px rgba(0,0,0,.30);
+  animation:floatY 5.2s ease-in-out infinite;
+}
+@keyframes floatY{
+  0%,100%{transform:translateY(-6px);}
+  50%{transform:translateY(6px);}
+}
+
+/* ② 弧线飘字 */
+#capture-area[data-fx="2"] .in{
+  transition:transform .25s ease;
+}
+
+/* ③ 贴纸收账字 */
+#capture-area[data-fx="3"] .in{
+  -webkit-text-stroke:2.4px var(--stroke);
+  paint-order:stroke fill;
+  text-shadow:
+    0 4px 0 rgba(0,0,0,.28),
+    0 10px 18px rgba(0,0,0,.45);
+}
+#capture-area[data-fx="3"] .in.snap{
+  animation:snapIn .46s cubic-bezier(.2,1.55,.4,1);
+}
+@keyframes snapIn{
+  0%{transform:scale(1.14) rotate(-1.2deg);}
+  55%{transform:scale(.955) rotate(.6deg);}
+  100%{transform:scale(1) rotate(0);}
+}
+
+/* ④ 竖排坐落字 */
+#capture-area[data-fx="4"] #txt{
   writing-mode:vertical-rl;
   text-orientation:mixed;
   text-align:center;
 }
-#capture-area.vt #t1,
-#capture-area.vt #t2{
+#capture-area[data-fx="4"] .in{
   height:100%;
-  width:auto;
-  max-height:100%;
-  white-space:pre-wrap;
-  word-break:normal;
-  overflow-wrap:break-word;
-  overflow:visible;
-  text-overflow:clip;
+  animation:none;
+  transform:none;
 }
 
 #panel{flex:0 0 auto;display:flex;flex-direction:column;gap:9px;}
@@ -185,6 +237,20 @@ body{
 .csw.pick input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
 .csw.pick input[type=color]::-webkit-color-swatch{border:none;}
 
+#fxRow{
+  display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px;
+  touch-action:pan-x;scrollbar-width:none;
+}
+#fxRow::-webkit-scrollbar{display:none;}
+.fx{
+  flex:0 0 auto;height:30px;padding:0 12px;border-radius:15px;
+  border:1px solid rgba(255,255,255,.10);background:#17171c;color:#a9a9b5;
+  font-size:12px;letter-spacing:.02em;font-family:inherit;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease;
+}
+.fx:active{transform:scale(.96);}
+.fx.on{background:#f4f4f8;color:#101014;border-color:#ffffff;}
+
 #styleRow{display:flex;gap:9px;}
 .selWrap{
   flex:1 1 0;min-width:0;position:relative;
@@ -204,13 +270,6 @@ body{
 .selWrap select option{background:#17171c;color:#e6e6ee;}
 
 #actions{display:flex;gap:10px;}
-#vBtn{
-  flex:0 0 auto;height:46px;padding:0 14px;border-radius:15px;
-  background:#17171c;border:1px solid rgba(255,255,255,.09);color:#dcdce4;
-  font-size:14px;font-weight:600;letter-spacing:.03em;
-  transition:transform .15s ease,opacity .15s ease;
-}
-#vBtn:active{transform:scale(.97);opacity:.85;}
 #save{
   flex:1 1 auto;height:46px;border:none;border-radius:15px;
   background:linear-gradient(180deg,#fdfdfd,#e6e6ec);color:#111114;
@@ -294,27 +353,24 @@ body{
 
 <div id="app">
   <div id="stage">
-    <div id="capture-area">
+    <div id="capture-area" data-fx="0">
       <div id="inner">
-        <div id="txt">
-          <div id="t1"></div>
-          <div id="t2"></div>
-        </div>
+        <div id="txt"></div>
       </div>
     </div>
   </div>
 
   <div id="panel">
-    <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，第一行会放大显示…">愿你所行皆坦途
+    <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，每个字都可以单独拖动…">愿你所行皆坦途
 所遇皆温柔 所念皆如愿</textarea>
     <div id="tplRow"></div>
     <div id="colorStrip"></div>
+    <div id="fxRow"></div>
     <div id="styleRow">
       <div class="selWrap"><select id="fontSel"></select></div>
       <div class="selWrap"><select id="weightSel"></select></div>
     </div>
     <div id="actions">
-      <button id="vBtn" type="button">竖排</button>
       <button id="save" type="button">保存图片</button>
     </div>
   </div>
@@ -352,15 +408,16 @@ body{
   'use strict';
   var $=function(id){return document.getElementById(id);};
   var stage=$('stage'),cap=$('capture-area'),
-      inner=$('inner'),txt=$('txt'),t1=$('t1'),t2=$('t2'),ta=$('ta'),
-      row=$('tplRow'),colorStrip=$('colorStrip'),
+      inner=$('inner'),txt=$('txt'),ta=$('ta'),
+      row=$('tplRow'),colorStrip=$('colorStrip'),fxRow=$('fxRow'),
       fontSel=$('fontSel'),weightSel=$('weightSel'),
-      saveBtn=$('save'),vBtn=$('vBtn'),fileIn=$('fileIn'),
+      saveBtn=$('save'),fileIn=$('fileIn'),
       payMask=$('payMask'),payBox=$('payBox'),payCode=$('payCode'),payErr=$('payErr'),
       shot=$('shot'),shotImg=$('shotImg'),toastEl=$('toast');
 
   var KEY_VIP='tcard_vip_v1', KEY_LAST='tcard_last_v1', KEY_COLOR='tcard_color_v1',
-      KEY_FONT='tcard_font_v1', KEY_WEIGHT='tcard_weight_v1';
+      KEY_FONT='tcard_font_v1', KEY_WEIGHT='tcard_weight_v1',
+      KEY_CHARPOS='tcard_charpos_v1', KEY_FX='tcard_fx_v1';
 
   var TPL=[
     {id:'ink',name:'暗夜黑',premium:false,bg:'#141419'},
@@ -376,16 +433,18 @@ body{
 
   var COLORS=['#ffffff','#1a1a1a','#f6e7c6','#ffd166','#ff9fb2','#9be7d0','#8ec5ff','#c9b6ff'];
 
+  var FX=[
+    {id:0,name:'普通'},
+    {id:1,name:'柔光漂浮'},
+    {id:2,name:'弧线飘字'},
+    {id:3,name:'贴纸收账'},
+    {id:4,name:'竖排坐落'}
+  ];
+
   var FONTS=[
-    {id:'song',name:'宋体',
-     stack:'"Songti SC","STSong","SimSun",serif',
-     probe:''},
-    {id:'kai',name:'楷体',
-     stack:'"Kaiti SC","KaiTi","STKaiti",serif',
-     probe:''},
-    {id:'fang',name:'仿宋',
-     stack:'"FangSong","STFangsong","FangSong_GB2312",serif',
-     probe:''},
+    {id:'song',name:'宋体',stack:'"Songti SC","STSong","SimSun",serif',probe:''},
+    {id:'kai',name:'楷体',stack:'"Kaiti SC","KaiTi","STKaiti",serif',probe:''},
+    {id:'fang',name:'仿宋',stack:'"FangSong","STFangsong","FangSong_GB2312",serif',probe:''},
     {id:'noto-sans',name:'思源黑体',
      stack:'"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif',
      probe:'"Noto Sans SC"'}
@@ -405,8 +464,11 @@ body{
   try{vip=localStorage.getItem(KEY_VIP)==='1';}catch(e){}
   var pendingAct=null,busy=false;
   var textColor='#ffffff';
-  var fontIdx=3, weightIdx=0;
+  var fontIdx=3, weightIdx=0, fxMode=0;
   var toastTimer=0;
+
+  var blocks=[];
+  var charPos={};
 
   function toast(msg){
     toastEl.textContent=msg;
@@ -453,16 +515,18 @@ body{
     return 0.2126*r+0.7152*g+0.0722*b;
   }
 
+  function refreshSticker(){
+    cap.style.setProperty('--stroke', lumOf(textColor)>0.62 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.85)');
+  }
+
   function setTextColor(c,remember){
     var hex=normHex(c)||'#ffffff';
     textColor=hex;
-    t1.style.color=hex;
-    t2.style.color=hex;
-    var shadow=lumOf(hex)>0.62
+    txt.style.color=hex;
+    txt.style.textShadow=lumOf(hex)>0.62
       ? '0 1px 3px rgba(0,0,0,0.35),0 4px 14px rgba(0,0,0,0.18)'
       : '0 1px 3px rgba(255,255,255,0.26),0 4px 14px rgba(255,255,255,0.12)';
-    t1.style.textShadow=shadow;
-    t2.style.textShadow=shadow;
+    refreshSticker();
 
     var matched=false;
     var kids=colorStrip.children;
@@ -488,6 +552,7 @@ body{
     if(f.probe){
       loadFontFaces(f.probe,['400','600','700'],2000).then(function(){
         fit();
+        applyOffsets();
         if(after) after();
       });
     }else{
@@ -498,13 +563,15 @@ body{
   function applyWeight(){
     var w=WEIGHTS[weightIdx]||WEIGHTS[0];
     txt.style.setProperty('font-weight',String(w.w),'important');
-    t1.style.setProperty('font-weight',String(w.w),'important');
-    t2.style.setProperty('font-weight',String(w.w),'important');
     fit();
     requestAnimationFrame(function(){fit();});
   }
 
   /* ---------- 排版 ---------- */
+  function isVertical(){
+    return fxMode===4;
+  }
+
   function lineRatio(f){
     var r;
     if(f>=42) r=1.85;
@@ -512,7 +579,7 @@ body{
     else if(f>=20) r=1.6;
     else r=1.5;
 
-    var len=(t1.textContent||'').length+(t2.textContent||'').length;
+    var len=String(ta.value||'').length;
     if(len>60) r-=0.03;
     if(len>120) r-=0.04;
     if(len>180) r-=0.03;
@@ -524,33 +591,40 @@ body{
 
   function applySize(f,isV){
     var ratio=lineRatio(f);
-    t1.style.fontSize=f.toFixed(2)+'px';
-    t1.style.lineHeight=ratio.toFixed(2);
-    t2.style.fontSize=(f*0.56).toFixed(2)+'px';
-    t2.style.lineHeight=ratio.toFixed(2);
-    if(isV){
-      t2.style.paddingTop='0';
-      t2.style.paddingRight=(t1.textContent?f*0.3:0).toFixed(1)+'px';
-    }else{
-      t2.style.paddingRight='0';
-      t2.style.paddingTop=(t2.textContent?f*0.3:0).toFixed(1)+'px';
+    for(var i=0;i<blocks.length;i++){
+      var el=blocks[i];
+      var inEl=el.firstChild;
+      var size=(i===0)?f:f*0.56;
+      el.style.fontSize=size.toFixed(2)+'px';
+      el.style.lineHeight=ratio.toFixed(2);
+      if(inEl) inEl.style.lineHeight=ratio.toFixed(2);
+      if(isV){
+        el.style.paddingTop='0';
+        el.style.paddingRight=(i>0?f*0.3:0).toFixed(1)+'px';
+      }else{
+        el.style.paddingRight='0';
+        el.style.paddingTop=(i>0?f*0.3:0).toFixed(1)+'px';
+      }
     }
   }
 
-  /* 竖排测量时必须放开 max-width，否则盒子被夹住、内容被静默裁掉 */
   function applyBox(availW,availH,isV){
     if(isV){
       txt.style.width='max-content';
       txt.style.maxWidth='none';
       txt.style.height=availH+'px';
-      t1.style.height=availH+'px';
-      t2.style.height=availH+'px';
+      for(var i=0;i<blocks.length;i++){
+        blocks[i].style.height=availH+'px';
+        if(blocks[i].firstChild) blocks[i].firstChild.style.height='100%';
+      }
     }else{
       txt.style.width='max-content';
       txt.style.maxWidth=availW+'px';
       txt.style.height='auto';
-      t1.style.height='';
-      t2.style.height='';
+      for(var j=0;j<blocks.length;j++){
+        blocks[j].style.height='';
+        if(blocks[j].firstChild) blocks[j].firstChild.style.height='';
+      }
     }
   }
 
@@ -561,7 +635,8 @@ body{
   }
 
   function fit(){
-    var isV=cap.classList.contains('vt');
+    if(!blocks.length) return;
+    var isV=isVertical();
     var pads=[40,32,26,20];
     var chosen=null;
 
@@ -626,17 +701,226 @@ body{
     cap.style.height=ch+'px';
     cap.style.borderRadius=Math.round(cw*0.055)+'px';
     fit();
+    applyOffsets();
   }
 
+  /* ---------- 单字拖动 ---------- */
+  function clampOffset(el,dx,dy){
+    var iw=inner.clientWidth||1;
+    var ih=inner.clientHeight||1;
+
+    var prev=el.style.transform;
+    el.style.transform='none';
+    var b=el.getBoundingClientRect();
+    var ir=inner.getBoundingClientRect();
+    el.style.transform=prev;
+
+    var left=b.left-ir.left;
+    var top=b.top-ir.top;
+    var w=b.width;
+    var h=b.height;
+
+    var minDx=-left;
+    var maxDx=iw-left-w;
+    var minDy=-top;
+    var maxDy=ih-top-h;
+
+    if(maxDx<minDx){var cx=(minDx+maxDx)/2;minDx=cx;maxDx=cx;}
+    if(maxDy<minDy){var cy=(minDy+maxDy)/2;minDy=cy;maxDy=cy;}
+
+    return {
+      dx:Math.min(maxDx,Math.max(minDx,dx)),
+      dy:Math.min(maxDy,Math.max(minDy,dy))
+    };
+  }
+
+  function applyOffsets(){
+    var iw=inner.clientWidth||1;
+    var ih=inner.clientHeight||1;
+
+    for(var i=0;i<blocks.length;i++){
+      var inEl=blocks[i].firstChild;
+      if(!inEl) continue;
+      var chars=inEl.children;
+      for(var j=0;j<chars.length;j++){
+        var ch=chars[j];
+        var key=ch.getAttribute('data-key');
+        var o=charPos[key];
+        if(o&&(o.nx||o.ny)){
+          var c=clampOffset(ch,o.nx*iw,o.ny*ih);
+          ch.style.transform='translate('+c.dx.toFixed(1)+'px,'+c.dy.toFixed(1)+'px)';
+        }else{
+          ch.style.transform='';
+        }
+      }
+    }
+  }
+
+  function saveCharPos(){
+    try{localStorage.setItem(KEY_CHARPOS,JSON.stringify(charPos));}catch(e){}
+  }
+
+  function loadCharPos(){
+    try{
+      var raw=localStorage.getItem(KEY_CHARPOS);
+      var obj=raw?JSON.parse(raw):{};
+      charPos=(obj&&typeof obj==='object')?obj:{};
+    }catch(e){charPos={};}
+  }
+
+  function attachCharDrag(el,key){
+    var st=null;
+
+    el.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined&&e.button!==0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      var iw=inner.clientWidth||1;
+      var ih=inner.clientHeight||1;
+      var o=charPos[key]||{nx:0,ny:0};
+
+      st={
+        startX:e.clientX,
+        startY:e.clientY,
+        baseX:o.nx*iw,
+        baseY:o.ny*ih,
+        curX:o.nx*iw,
+        curY:o.ny*ih
+      };
+      el.classList.add('dragging');
+      try{el.setPointerCapture(e.pointerId);}catch(err){}
+    });
+
+    el.addEventListener('pointermove',function(e){
+      if(!st) return;
+      if(e.cancelable) e.preventDefault();
+      e.stopPropagation();
+
+      var dx=st.baseX+(e.clientX-st.startX);
+      var dy=st.baseY+(e.clientY-st.startY);
+      var c=clampOffset(el,dx,dy);
+
+      st.curX=c.dx;
+      st.curY=c.dy;
+      el.style.transform='translate('+c.dx.toFixed(1)+'px,'+c.dy.toFixed(1)+'px)';
+    },{passive:false});
+
+    function endDrag(e){
+      if(!st) return;
+      var iw=inner.clientWidth||1;
+      var ih=inner.clientHeight||1;
+
+      charPos[key]={nx:st.curX/iw,ny:st.curY/ih};
+      saveCharPos();
+
+      el.classList.remove('dragging');
+      st=null;
+
+      if(e&&e.pointerId!==undefined&&el.releasePointerCapture){
+        try{el.releasePointerCapture(e.pointerId);}catch(err){}
+      }
+
+      if(fxMode===3){
+        var holder=el.parentNode;
+        if(holder&&holder.classList&&holder.classList.contains('in')){
+          holder.classList.remove('snap');
+          void holder.offsetWidth;
+          holder.classList.add('snap');
+        }
+      }
+    }
+
+    el.addEventListener('pointerup',endDrag);
+    el.addEventListener('pointercancel',endDrag);
+    el.addEventListener('dragstart',function(e){e.preventDefault();});
+  }
+
+  /* ---------- 文字特效 ---------- */
+  function decorateBlocks(){
+    var n=blocks.length;
+    var mid=(n-1)/2;
+
+    for(var i=0;i<n;i++){
+      var el=blocks[i];
+      var inEl=el.firstChild;
+      if(!inEl) continue;
+
+      inEl.style.animationDelay='';
+      inEl.classList.remove('snap');
+
+      if(fxMode===1){
+        inEl.style.transform='';
+        inEl.style.animationDelay=(i*0.42).toFixed(2)+'s';
+      }else if(fxMode===2){
+        var d=i-mid;
+        var rot=(d*4.2).toFixed(2);
+        var ty=(-(d*d)*3).toFixed(1);
+        inEl.style.transform='rotate('+rot+'deg) translateY('+ty+'px)';
+      }else{
+        inEl.style.transform='';
+      }
+    }
+  }
+
+  function applyFx(mode){
+    fxMode=mode;
+    cap.setAttribute('data-fx',String(mode));
+    try{localStorage.setItem(KEY_FX,String(mode));}catch(e){}
+
+    var kids=fxRow.children;
+    for(var i=0;i<kids.length;i++){
+      kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-fx'),10)===mode);
+    }
+
+    for(var k=0;k<blocks.length;k++){
+      blocks[k].style.height='';
+      if(blocks[k].firstChild) blocks[k].firstChild.style.height='';
+    }
+    txt.style.height='auto';
+
+    fit();
+    decorateBlocks();
+    applyOffsets();
+    requestAnimationFrame(function(){fit();decorateBlocks();applyOffsets();});
+  }
+
+  /* ---------- 渲染：逐字拆分 ---------- */
   function render(){
     var v=String(ta.value||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
     var lines=v.split('\n');
-    var first=lines.shift();
-    t1.textContent=first||'';
-    var rest=lines.join('\n');
-    t2.textContent=rest;
-    t2.style.display=rest?'block':'none';
+
+    txt.innerHTML='';
+    blocks=[];
+
+    for(var li=0;li<lines.length;li++){
+      var lineEl=document.createElement('div');
+      lineEl.className='blk'+(li===0?' first':'');
+
+      var inEl=document.createElement('span');
+      inEl.className='in';
+
+      var chars=lines[li].split('');
+      if(!chars.length) chars=['\u00A0'];
+
+      for(var ci=0;ci<chars.length;ci++){
+        var ch=document.createElement('span');
+        ch.className='ch';
+        ch.textContent=chars[ci]===' '?'\u00A0':chars[ci];
+        var key=li+':'+ci;
+        ch.setAttribute('data-key',key);
+        inEl.appendChild(ch);
+        attachCharDrag(ch,key);
+      }
+
+      lineEl.appendChild(inEl);
+      txt.appendChild(lineEl);
+      blocks.push(lineEl);
+    }
+
     fit();
+    decorateBlocks();
+    applyOffsets();
   }
 
   function markActive(index){
@@ -659,6 +943,8 @@ body{
     }
     try{localStorage.setItem(KEY_LAST,t.id);}catch(e){}
     fit();
+    decorateBlocks();
+    applyOffsets();
   }
 
   function pick(i){
@@ -676,6 +962,8 @@ body{
     markActive(TPL.length);
     try{localStorage.setItem(KEY_LAST,'custom');}catch(e){}
     fit();
+    decorateBlocks();
+    applyOffsets();
   }
 
   function openPicker(){
@@ -730,7 +1018,7 @@ body{
     }
   }
 
-  /* ---------- 截图 ---------- */
+  /* ---------- 截图（保持原样） ---------- */
   function showShot(url){
     shotImg.src=url;
     shot.classList.add('show');
@@ -785,6 +1073,8 @@ body{
 
     loadFontFaces(f.probe,['400','600','700'],2000).then(function(){
       fit();
+      decorateBlocks();
+      applyOffsets();
       requestAnimationFrame(function(){
         requestAnimationFrame(function(){
           setTimeout(function(){
@@ -891,6 +1181,18 @@ body{
     colorStrip.appendChild(wrap);
   }
 
+  function buildFxRow(){
+    FX.forEach(function(item){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='fx';
+      b.setAttribute('data-fx',String(item.id));
+      b.textContent=item.name;
+      b.addEventListener('click',function(){applyFx(item.id);});
+      fxRow.appendChild(b);
+    });
+  }
+
   function buildFontSelects(){
     FONTS.forEach(function(f,i){
       var o=document.createElement('option');
@@ -923,21 +1225,9 @@ body{
     });
   }
 
-  function toggleVt(){
-    var on=cap.classList.toggle('vt');
-    vBtn.textContent=on?'横排':'竖排';
-    /* 切换后清掉上一模式的尺寸残留，再完整重排一次 */
-    t1.style.height='';
-    t2.style.height='';
-    txt.style.height='auto';
-    fit();
-    requestAnimationFrame(function(){ render(); fit(); });
-  }
-
   function bind(){
     ta.addEventListener('input',render);
     saveBtn.addEventListener('click',exportImage);
-    vBtn.addEventListener('click',toggleVt);
 
     fileIn.addEventListener('change',function(){
       var f=fileIn.files&&fileIn.files[0];
@@ -984,15 +1274,23 @@ body{
       if(fi>=0&&fi<FONTS.length) fontIdx=fi;
       var wi=parseInt(localStorage.getItem(KEY_WEIGHT)||'0',10);
       if(wi>=0&&wi<WEIGHTS.length) weightIdx=wi;
+      var xf=parseInt(localStorage.getItem(KEY_FX)||'0',10);
+      if(xf>=0&&xf<FX.length) fxMode=xf;
     }catch(e){}
+
+    loadCharPos();
 
     buildSwatches();
     buildColors();
+    buildFxRow();
     buildFontSelects();
 
     var saved='';
     try{saved=localStorage.getItem(KEY_COLOR)||'';}catch(e){}
     setTextColor(saved||'#ffffff',false);
+
+    cap.setAttribute('data-fx',String(fxMode));
+    applyFx(fxMode);
 
     render();
     applyFontFamily();
@@ -1007,13 +1305,13 @@ body{
       }
     }catch(e){}
     apply(idx);
-    vBtn.textContent='竖排';
-    requestAnimationFrame(function(){layout();render();});
+    requestAnimationFrame(function(){layout();applyFx(fxMode);applyOffsets();});
 
     loadAllFonts().then(function(){
       layout();
-      render();
       fit();
+      decorateBlocks();
+      applyOffsets();
     });
   }
 
