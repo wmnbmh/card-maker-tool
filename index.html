@@ -9,6 +9,7 @@
 
 <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400..900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont/style.css">
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
@@ -600,7 +601,7 @@ body{
      probe:'"Noto Sans SC"'}
   ];
 
-  var HAND_STACK='"Xingkai SC","STXingkai","Kaiti SC","KaiTi","STKaiti",cursive';
+  var HAND_STACK='"LXGW WenKai","Xingkai SC","STXingkai","Kaiti SC","KaiTi","STKaiti",cursive';
 
   var vip=false;
   try{vip=localStorage.getItem(KEY_VIP)==='1';}catch(e){}
@@ -655,6 +656,35 @@ body{
 
   function loadAllFonts(){
     return loadFontFaces('"Noto Sans SC"',['400','600','700','800'],3200);
+  }
+
+  function ensureHandFont(){
+    if(!document.fonts||!document.fonts.load||!document.fonts.ready){
+      console.warn('[字体] 当前浏览器不支持 Font Loading API，手写飘逸可能回退');
+      toast('当前浏览器不支持手写字体加载');
+      return Promise.resolve(false);
+    }
+    var probe='愿你所行皆坦途所遇皆温柔';
+    var p;
+    try{p=document.fonts.load('400 40px "LXGW WenKai"',probe);}
+    catch(e){p=Promise.reject(e);}
+    return p.then(function(){
+      return document.fonts.ready;
+    }).then(function(){
+      var ok=false;
+      try{ok=document.fonts.check('400 40px "LXGW WenKai"');}catch(e){ok=false;}
+      if(ok){
+        console.log('[字体] 手写飘逸 LXGW WenKai：加载成功');
+      }else{
+        console.warn('[字体] 手写飘逸 LXGW WenKai：加载失败，已回退本机字体');
+        toast('手写字体加载失败，请检查网络后重试');
+      }
+      return ok;
+    }).catch(function(err){
+      console.warn('[字体] 手写飘逸 LXGW WenKai：加载异常',err);
+      toast('手写字体加载失败，请检查网络后重试');
+      return false;
+    });
   }
 
   function normHex(c){
@@ -716,7 +746,14 @@ body{
     catch(e){txt.style.fontFamily=stack;}
     txt.style.letterSpacing=st.ls+'px';
     fit();
-    var probe=st.hand?'':((FONTS[fontIdx]||FONTS[3]).probe);
+    if(st.hand){
+      ensureHandFont().then(function(){
+        render();
+        if(after) after();
+      });
+      return;
+    }
+    var probe=((FONTS[fontIdx]||FONTS[3]).probe);
     if(probe){
       loadFontFaces(probe,['400','600','700','800'],2000).then(function(){
         fit(); applyOffsets(); if(after) after();
@@ -1345,7 +1382,12 @@ body{
       toast(msg||'生成失败，请稍后重试');
     }
 
-    Promise.all([loadFontFaces(probe,['400','600','700','800'],2000),bgReady]).then(function(){
+    var fontJob=loadFontFaces(probe,['400','600','700','800'],2000);
+    if(currentStyle().hand){
+      fontJob=fontJob.then(function(){return ensureHandFont();});
+    }
+    Promise.all([fontJob,bgReady]).then(function(){
+      if(currentStyle().hand) render();
       try{doExport();}catch(err){console.error(err);fail('生成失败，请稍后重试');}
     });
 
@@ -2092,6 +2134,10 @@ body{
 
     loadAllFonts().then(function(){
       layout(); fit(); decorateBlocks(); applyOffsets();
+    });
+
+    ensureHandFont().then(function(){
+      if(currentStyle().hand) render();
     });
   }
 
