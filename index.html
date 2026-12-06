@@ -20,7 +20,7 @@ html,body{
 }
 html{background:#0a0a0a;}
 
-body,#ta,#resetBtn,#save,#backBtn,#payBox,.swn,.sectHead,#colorStrip,#fxRow,#frameRow,#styleModeRow,#sizeRow{
+body,#ta,#resetBtn,#save,#backBtn,#payBox,.swn,.phead,#colorStrip,#fxRow,#frameRow,#styleModeRow,#sizeRow,#fontRow,.fopt{
   font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;
 }
 
@@ -142,7 +142,7 @@ body{
 }
 .ch.dragging{cursor:grabbing;filter:brightness(1.12);}
 
-/* ① 柔光漂浮字：幅度明显加大，节奏放慢 */
+/* ① 柔光漂浮字 */
 #capture-area[data-fx="1"] .in{
   text-shadow:
     0 0 10px rgba(255,255,255,.50),
@@ -151,27 +151,15 @@ body{
   animation:floatY 7.2s ease-in-out infinite;
 }
 @keyframes floatY{
-  0%{
-    transform:translate3d(calc(var(--fa) * -0.60), calc(var(--fa) * -1.60), 0);
-  }
-  30%{
-    transform:translate3d(calc(var(--fa) * 0.50), calc(var(--fa) * -0.60), 0);
-  }
-  55%{
-    transform:translate3d(calc(var(--fa) * 0.65), calc(var(--fa) * 1.60), 0);
-  }
-  80%{
-    transform:translate3d(calc(var(--fa) * -0.50), calc(var(--fa) * 0.60), 0);
-  }
-  100%{
-    transform:translate3d(calc(var(--fa) * -0.60), calc(var(--fa) * -1.60), 0);
-  }
+  0%{transform:translate3d(calc(var(--fa) * -0.60), calc(var(--fa) * -1.60), 0);}
+  30%{transform:translate3d(calc(var(--fa) * 0.50), calc(var(--fa) * -0.60), 0);}
+  55%{transform:translate3d(calc(var(--fa) * 0.65), calc(var(--fa) * 1.60), 0);}
+  80%{transform:translate3d(calc(var(--fa) * -0.50), calc(var(--fa) * 0.60), 0);}
+  100%{transform:translate3d(calc(var(--fa) * -0.60), calc(var(--fa) * -1.60), 0);}
 }
 
-/* ② 弧线飘字：逐字沿弧线排布（位移/旋转由 JS 写入每个字） */
-#capture-area[data-fx="2"] .in{
-  transition:none;
-}
+/* ② 弧线飘字 */
+#capture-area[data-fx="2"] .in{transition:none;}
 
 /* ③ 贴纸收账字 */
 #capture-area[data-fx="3"] .in{
@@ -215,30 +203,46 @@ body{
 #ta:focus{border-color:rgba(255,255,255,.22);background:#1b1b21;}
 #ta::placeholder{color:#5b5b66;}
 
-/* 手风琴：同时只展开一项 */
-.sect{display:flex;flex-direction:column;gap:4px;}
-.sectHead{
-  display:flex;align-items:center;justify-content:space-between;
-  height:26px;padding:0 10px;border-radius:11px;
+/* 手风琴标题（右侧显示当前值，不增加行高） */
+.phead{
+  display:flex;align-items:center;
+  width:100%;height:26px;padding:0 10px;border-radius:11px;
   background:#141419;border:1px solid rgba(255,255,255,.07);
-  color:#c9c9d4;font-size:12px;letter-spacing:.04em;
+  color:#c9c9d4;font-size:12px;letter-spacing:.04em;font-family:inherit;
   transition:background .16s ease,color .16s ease;
 }
-.sectHead:active{transform:scale(.99);}
-.sectHead .car{
-  font-size:10px;color:#7c7c88;
-  transition:transform .18s ease;
+.phead:active{transform:scale(.99);}
+.phead .lb2{flex:0 0 auto;}
+.phead .pv{
+  flex:1 1 auto;min-width:0;text-align:right;
+  font-size:10px;color:#8f8f9c;letter-spacing:.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-left:8px;
 }
-.sect.open .sectHead{background:#1b1b21;color:#f0f0f6;}
-.sect.open .sectHead .car{transform:rotate(180deg);}
-.sectBody{display:none;flex-direction:column;gap:4px;padding-top:2px;}
-.sect.open .sectBody{display:flex;}
+.phead .dotmini{
+  flex:0 0 auto;width:8px;height:8px;border-radius:50%;
+  margin-left:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);
+  background:#ffffff;
+}
+.phead .car{flex:0 0 auto;font-size:10px;color:#7c7c88;transition:transform .18s ease;margin-left:6px;}
+.phead.on{background:#1b1b21;color:#f0f0f6;}
+.phead.on .car{transform:rotate(180deg);}
+.phead.on .pv,.phead.on .dotmini{display:none;}
 
-#fxRow,#styleModeRow,#frameRow{
+/* 文字颜色 / 字体：同一排、左右两列，各自展开在自己下方 */
+.duoRow{display:flex;gap:6px;align-items:flex-start;}
+.duoRow .col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.phead.duo{padding:0 8px;gap:5px;}
+.phead.duo .lb2{font-size:11.5px;}
+
+.pbody{display:none;flex-direction:column;gap:4px;padding-top:2px;}
+.pbody.show{display:flex;}
+
+#fxRow,#styleModeRow,#frameRow,#fontRow{
   display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:1px 0;
   touch-action:pan-x;scrollbar-width:none;
 }
-#fxRow::-webkit-scrollbar,#styleModeRow::-webkit-scrollbar,#frameRow::-webkit-scrollbar{display:none;}
+#fxRow::-webkit-scrollbar,#styleModeRow::-webkit-scrollbar,#frameRow::-webkit-scrollbar,#fontRow::-webkit-scrollbar{display:none;}
 
 #tplRow{
   display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:1px 0;
@@ -298,14 +302,14 @@ body{
 .csw.pick input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
 .csw.pick input[type=color]::-webkit-color-swatch{border:none;}
 
-.fx,.fr,.sm{
+.fx,.fr,.sm,.fopt{
   flex:0 0 auto;height:25px;padding:0 10px;border-radius:12px;
   border:1px solid rgba(255,255,255,.10);background:#17171c;color:#a9a9b5;
   font-size:11px;letter-spacing:.02em;font-family:inherit;
   transition:background .16s ease,color .16s ease,border-color .16s ease,transform .16s ease;
 }
-.fx:active,.fr:active,.sm:active{transform:scale(.96);}
-.fx.on,.fr.on,.sm.on{background:#f4f4f8;color:#101014;border-color:#ffffff;}
+.fx:active,.fr:active,.sm:active,.fopt:active{transform:scale(.96);}
+.fx.on,.fr.on,.sm.on,.fopt.on{background:#f4f4f8;color:#101014;border-color:#ffffff;}
 
 #sizeRow{display:flex;align-items:center;gap:8px;padding:0;}
 #sizeRow .lb{flex:0 0 auto;font-size:10.5px;color:#8f8f9c;letter-spacing:.06em;}
@@ -325,24 +329,6 @@ body{
   background:#f4f4f8;border:none;box-shadow:0 2px 6px rgba(0,0,0,.5);
 }
 #sizeVal{flex:0 0 auto;min-width:40px;text-align:right;font-size:11px;color:#cfcfd8;letter-spacing:.04em;}
-
-#styleRow{display:flex;gap:8px;opacity:.78;}
-.selWrap{
-  flex:1 1 0;min-width:0;position:relative;
-  background:#141419;border:1px solid rgba(255,255,255,.06);border-radius:9px;
-  height:28px;display:flex;align-items:center;padding:0 8px;
-}
-.selWrap:after{
-  content:"▾";position:absolute;right:8px;top:50%;transform:translateY(-50%);
-  font-size:9px;color:#7c7c88;pointer-events:none;
-}
-.selWrap select{
-  width:100%;height:100%;border:none;outline:none;background:transparent;
-  color:#cfcfd8;font-size:12px;letter-spacing:.02em;
-  -webkit-appearance:none;appearance:none;padding-right:12px;
-  font-family:inherit;
-}
-.selWrap select option{background:#17171c;color:#e6e6ee;}
 
 #actions{display:flex;gap:6px;}
 #resetBtn,#save{
@@ -453,44 +439,54 @@ body{
     <textarea id="ta" maxlength="220" spellcheck="false" placeholder="输入文字，每个字都可以单独拖动…">愿你所行皆坦途
 所遇皆温柔 所念皆如愿</textarea>
 
-    <div class="sect" id="sectType">
-      <button class="sectHead" type="button" data-sect="sectType">
-        <span>文字排版</span><span class="car">▾</span>
-      </button>
-      <div class="sectBody">
-        <div id="fxRow"></div>
-        <div id="styleModeRow"></div>
+    <button class="phead" type="button" data-key="type">
+      <span class="lb2">文字排版</span>
+      <span class="pv" id="typeVal">普通・雅致清晰</span>
+      <span class="car">▾</span>
+    </button>
+    <div class="pbody" data-body="type">
+      <div id="fxRow"></div>
+      <div id="styleModeRow"></div>
+    </div>
+
+    <div class="duoRow">
+      <div class="col">
+        <button class="phead duo" type="button" data-key="color">
+          <span class="lb2">文字颜色</span>
+          <span class="pv" id="colorVal">白色</span>
+          <span class="dotmini" id="colorDot"></span>
+          <span class="car">▾</span>
+        </button>
+        <div class="pbody" data-body="color">
+          <div id="colorStrip"></div>
+        </div>
+      </div>
+      <div class="col">
+        <button class="phead duo" type="button" data-key="font">
+          <span class="lb2">字体</span>
+          <span class="pv" id="fontVal">思源黑体</span>
+          <span class="car">▾</span>
+        </button>
+        <div class="pbody" data-body="font">
+          <div id="fontRow"></div>
+        </div>
       </div>
     </div>
 
-    <div class="sect" id="sectColor">
-      <button class="sectHead" type="button" data-sect="sectColor">
-        <span>文字颜色</span><span class="car">▾</span>
-      </button>
-      <div class="sectBody">
-        <div id="colorStrip"></div>
-      </div>
-    </div>
-
-    <div class="sect" id="sectFrameBg">
-      <button class="sectHead" type="button" data-sect="sectFrameBg">
-        <span>镜框 / 背景</span><span class="car">▾</span>
-      </button>
-      <div class="sectBody">
-        <div id="tplRow"></div>
-        <div id="frameRow"></div>
-      </div>
+    <button class="phead" type="button" data-key="framebg">
+      <span class="lb2">镜框 / 背景</span>
+      <span class="pv" id="frameVal">无镜框・暗夜黑</span>
+      <span class="car">▾</span>
+    </button>
+    <div class="pbody" data-body="framebg">
+      <div id="tplRow"></div>
+      <div id="frameRow"></div>
     </div>
 
     <div id="sizeRow">
       <span class="lb">字号</span>
       <input id="sizeRange" type="range" min="50" max="500" step="5" value="100">
       <span id="sizeVal">100%</span>
-    </div>
-
-    <div id="styleRow">
-      <div class="selWrap"><select id="fontSel"></select></div>
-      <div class="selWrap"><select id="weightSel"></select></div>
     </div>
 
     <div id="actions">
@@ -535,15 +531,16 @@ body{
   var stage=$('stage'),cap=$('capture-area'),
       inner=$('inner'),txt=$('txt'),ta=$('ta'),
       row=$('tplRow'),colorStrip=$('colorStrip'),fxRow=$('fxRow'),frameRow=$('frameRow'),
-      styleModeRow=$('styleModeRow'),
-      fontSel=$('fontSel'),weightSel=$('weightSel'),
+      styleModeRow=$('styleModeRow'),fontRow=$('fontRow'),
+      typeVal=$('typeVal'),colorVal=$('colorVal'),colorDot=$('colorDot'),
+      fontVal=$('fontVal'),frameVal=$('frameVal'),
       sizeRange=$('sizeRange'),sizeVal=$('sizeVal'),
       resetBtn=$('resetBtn'),saveBtn=$('save'),fileIn=$('fileIn'),
       payMask=$('payMask'),payBox=$('payBox'),payCode=$('payCode'),payErr=$('payErr'),
       shot=$('shot'),shotImg=$('shotImg'),backBtn=$('backBtn'),toastEl=$('toast');
 
   var KEY_VIP='tcard_vip_v1', KEY_LAST='tcard_last_v1', KEY_COLOR='tcard_color_v1',
-      KEY_FONT='tcard_font_v1', KEY_WEIGHT='tcard_weight_v1',
+      KEY_FONT='tcard_font_v1',
       KEY_CHARPOS='tcard_charpos_v1', KEY_FX='tcard_fx_v1', KEY_SIZE='tcard_size_v1',
       KEY_FRAME='tcard_frame_v1', KEY_STYLEMODE='tcard_stylemode_v1';
 
@@ -556,7 +553,7 @@ body{
     {id:'ink',name:'暗夜黑',premium:false,bg:'#141419'},
     {id:'graphite',name:'石墨灰',premium:false,bg:'#2b2b31'},
     {id:'indigo',name:'藏青',premium:false,bg:'#17263a'},
-    {id:'aurora',name:'极光之境',premium:true,
+    {id:'aurora',name:'青绿渐变',premium:true,
       bg:'linear-gradient(150deg,#06222f 0%,#0d4a52 28%,#1a8a78 55%,#3fc79f 77%,#6a5cff 100%)'},
     {id:'nebula',name:'玫瑰星云',premium:true,
       bg:'linear-gradient(150deg,#1a0620 0%,#5c1040 30%,#b43f77 58%,#e88ab0 80%,#2a0a2e 100%)'},
@@ -565,6 +562,7 @@ body{
   ];
 
   var COLORS=['#ffffff','#1a1a1a','#f6e7c6','#ffd166','#ff9fb2','#9be7d0','#8ec5ff','#c9b6ff'];
+  var COLOR_NAMES={'#ffffff':'白色','#1a1a1a':'墨黑','#f6e7c6':'奶油','#ffd166':'杏黄','#ff9fb2':'粉色','#9be7d0':'薄荷','#8ec5ff':'天蓝','#c9b6ff':'雾紫'};
 
   var FX=[
     {id:0,name:'普通'},
@@ -581,7 +579,7 @@ body{
   ];
 
   var STYLE_MODES=[
-    {id:0,name:'雅致清晰',ls:1,scale:1,weight:0,hand:false},
+    {id:0,name:'雅致清晰',ls:1,scale:1,weight:400,hand:false},
     {id:1,name:'夸张冲击',ls:-0.9,scale:1.07,weight:800,hand:false},
     {id:2,name:'手写飘逸',ls:1.6,scale:1.02,weight:400,hand:true}
   ];
@@ -597,19 +595,15 @@ body{
 
   var HAND_STACK='"Xingkai SC","STXingkai","Kaiti SC","KaiTi","STKaiti",cursive';
 
-  var WEIGHTS=[
-    {id:'regular',name:'常规',w:400},
-    {id:'medium',name:'中等',w:600},
-    {id:'bold',name:'粗体',w:700}
-  ];
-
   var vip=false;
   try{vip=localStorage.getItem(KEY_VIP)==='1';}catch(e){}
   var pendingAct=null,busy=false;
   var textColor='#ffffff';
-  var fontIdx=3, weightIdx=0, fxMode=0, frameMode=0, styleMode=0;
+  var fontIdx=3, fxMode=0, frameMode=0, styleMode=0;
+  var bgName='暗夜黑';
   var fontScale=1;
   var padNow=10;
+  var openKey=null;
   var toastTimer=0;
 
   var blocks=[];
@@ -620,6 +614,25 @@ body{
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer=setTimeout(function(){toastEl.classList.remove('show');},1700);
+  }
+
+  /* 标题右侧当前值 */
+  function refreshHeaderVals(){
+    if(typeVal){
+      typeVal.textContent=(FX[fxMode]||FX[0]).name+'・'+(STYLE_MODES[styleMode]||STYLE_MODES[0]).name;
+    }
+    if(colorVal){
+      colorVal.textContent=COLOR_NAMES[normHex(textColor)]||'自定义';
+    }
+    if(colorDot){
+      colorDot.style.background=textColor;
+    }
+    if(fontVal){
+      fontVal.textContent=(FONTS[fontIdx]||FONTS[3]).name;
+    }
+    if(frameVal){
+      frameVal.textContent=(FRAMES[frameMode]||FRAMES[0]).name+'・'+bgName;
+    }
   }
 
   /* ---------- 字体加载 ---------- */
@@ -686,6 +699,8 @@ body{
     var cin=$('colorIn');
     if(cin&&normHex(cin.value)!==hex){try{cin.value=hex;}catch(e){}}
 
+    refreshHeaderVals();
+
     if(remember!==false){try{localStorage.setItem(KEY_COLOR,hex);}catch(e){}}
   }
 
@@ -697,12 +712,6 @@ body{
   function effectiveStack(){
     if(currentStyle().hand) return HAND_STACK;
     return (FONTS[fontIdx]||FONTS[3]).stack;
-  }
-
-  function effectiveWeight(){
-    var st=currentStyle();
-    if(st.weight) return st.weight;
-    return (WEIGHTS[weightIdx]||WEIGHTS[0]).w;
   }
 
   function applyFontFamily(after){
@@ -725,7 +734,7 @@ body{
   }
 
   function applyWeight(){
-    var w=effectiveWeight();
+    var w=currentStyle().weight||400;
     txt.style.setProperty('font-weight',String(w),'important');
     fit();
     requestAnimationFrame(function(){fit();});
@@ -740,6 +749,8 @@ body{
     for(var i=0;i<kids.length;i++){
       kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-style-id'),10)===mode);
     }
+
+    refreshHeaderVals();
 
     applyFontFamily(function(){
       applyWeight();
@@ -909,7 +920,6 @@ body{
     };
   }
 
-  /* 单字变换 = 拖动位移 + 弧线位移 + 弧线旋转 */
   function setCharTransform(ch,dx,dy){
     var a=ch.__arc||null;
     var t='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)';
@@ -1048,9 +1058,9 @@ body{
 
         for(var j=0;j<cnt;j++){
           var ch=chars[j];
-          var t=(j-mid)/mid;          /* -1 … 0 … 1 */
-          var ty=-amp*t*t;            /* 中间不动，两侧上翘 */
-          var rot=-t*20;              /* 左右镜像对称旋转 */
+          var t=(j-mid)/mid;
+          var ty=-amp*t*t;
+          var rot=-t*20;
           ch.__arc={ty:ty,rot:rot};
         }
       }else{
@@ -1077,6 +1087,8 @@ body{
     }
     txt.style.height='auto';
 
+    refreshHeaderVals();
+
     fit();
     decorateBlocks();
     applyOffsets();
@@ -1088,6 +1100,7 @@ body{
     frameMode=mode;
     cap.setAttribute('data-frame',String(mode));
     try{localStorage.setItem(KEY_FRAME,String(mode));}catch(e){}
+    refreshHeaderVals();
   }
 
   function buildFrameRow(){
@@ -1218,12 +1231,14 @@ body{
     cap.style.backgroundPosition='center center';
     cap.style.backgroundRepeat='no-repeat';
     cap.style.color='#ffffff';
+    bgName=t.name;
 
     markActive(i);
     if(row.children[i]&&row.children[i].scrollIntoView){
       try{row.children[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}catch(e){}
     }
     try{localStorage.setItem(KEY_LAST,t.id);}catch(e){}
+    refreshHeaderVals();
     fit();
     decorateBlocks();
     applyOffsets();
@@ -1241,8 +1256,10 @@ body{
     cap.style.backgroundPosition='center center';
     cap.style.backgroundRepeat='no-repeat';
     cap.style.color='#ffffff';
+    bgName='自定义图片';
     markActive(TPL.length);
     try{localStorage.setItem(KEY_LAST,'custom');}catch(e){}
+    refreshHeaderVals();
     fit();
     decorateBlocks();
     applyOffsets();
@@ -1479,36 +1496,33 @@ body{
     });
   }
 
-  function buildFontSelects(){
+  /* ---------- 字体：与文字颜色同一套下拉结构 ---------- */
+  function markFontActive(){
+    var kids=fontRow.children;
+    for(var i=0;i<kids.length;i++){
+      kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-font-id'),10)===fontIdx);
+    }
+    refreshHeaderVals();
+  }
+
+  function buildFontRow(){
     FONTS.forEach(function(f,i){
-      var o=document.createElement('option');
-      o.value=String(i);
-      o.textContent=f.name;
-      fontSel.appendChild(o);
-    });
-    WEIGHTS.forEach(function(w,i){
-      var o=document.createElement('option');
-      o.value=String(i);
-      o.textContent=w.name;
-      weightSel.appendChild(o);
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='fopt';
+      b.setAttribute('data-font-id',String(i));
+      b.textContent=f.name;
+      if(f.stack) b.style.fontFamily=f.stack;
+      b.addEventListener('click',function(){
+        fontIdx=i;
+        try{localStorage.setItem(KEY_FONT,String(i));}catch(e){}
+        markFontActive();
+        applyFontFamily();
+      });
+      fontRow.appendChild(b);
     });
 
-    weightIdx=(weightIdx>=0&&weightIdx<WEIGHTS.length)?weightIdx:0;
-    fontIdx=(fontIdx>=0&&fontIdx<FONTS.length)?fontIdx:3;
-    fontSel.value=String(fontIdx);
-    weightSel.value=String(weightIdx);
-    applyWeight();
-
-    fontSel.addEventListener('change',function(){
-      fontIdx=parseInt(fontSel.value,10)||0;
-      try{localStorage.setItem(KEY_FONT,String(fontIdx));}catch(e){}
-      applyFontFamily();
-    });
-    weightSel.addEventListener('change',function(){
-      weightIdx=parseInt(weightSel.value,10)||0;
-      try{localStorage.setItem(KEY_WEIGHT,String(weightIdx));}catch(e){}
-      applyWeight();
-    });
+    markFontActive();
   }
 
   /* ---------- 手风琴：同时只展开一项 ---------- */
@@ -1521,20 +1535,26 @@ body{
     });
   }
 
+  function setOpen(key){
+    openKey=key;
+    var heads=document.querySelectorAll('.phead');
+    for(var i=0;i<heads.length;i++){
+      heads[i].classList.toggle('on',heads[i].getAttribute('data-key')===key);
+    }
+    var bodies=document.querySelectorAll('.pbody');
+    for(var j=0;j<bodies.length;j++){
+      bodies[j].classList.toggle('show',bodies[j].getAttribute('data-body')===key);
+    }
+    refreshHeaderVals();
+    relayout();
+  }
+
   function bindSections(){
-    var heads=document.querySelectorAll('.sectHead');
+    var heads=document.querySelectorAll('.phead');
     for(var i=0;i<heads.length;i++){
       heads[i].addEventListener('click',function(){
-        var id=this.getAttribute('data-sect');
-        var all=document.querySelectorAll('.sect');
-        var target=document.getElementById(id);
-        var willOpen=target&&!target.classList.contains('open');
-
-        for(var k=0;k<all.length;k++) all[k].classList.remove('open');
-
-        if(willOpen) target.classList.add('open');
-
-        relayout();
+        var key=this.getAttribute('data-key');
+        setOpen(openKey===key?null:key);
       });
     }
   }
@@ -1596,8 +1616,6 @@ body{
     try{
       var fi=parseInt(localStorage.getItem(KEY_FONT)||'3',10);
       if(fi>=0&&fi<FONTS.length) fontIdx=fi;
-      var wi=parseInt(localStorage.getItem(KEY_WEIGHT)||'0',10);
-      if(wi>=0&&wi<WEIGHTS.length) weightIdx=wi;
       var xf=parseInt(localStorage.getItem(KEY_FX)||'0',10);
       if(xf>=0&&xf<FX.length) fxMode=xf;
       var fr=parseInt(localStorage.getItem(KEY_FRAME)||'0',10);
@@ -1615,7 +1633,7 @@ body{
     buildFxRow();
     buildFrameRow();
     buildStyleModeRow();
-    buildFontSelects();
+    buildFontRow();
 
     var fkids=frameRow.children;
     for(var i=0;i<fkids.length;i++){
@@ -1652,6 +1670,7 @@ body{
       }
     }catch(e){}
     apply(idx);
+    refreshHeaderVals();
     requestAnimationFrame(function(){layout();applyFx(fxMode);decorateBlocks();applyOffsets();});
 
     loadAllFonts().then(function(){
