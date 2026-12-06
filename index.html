@@ -602,6 +602,7 @@ body{
   ];
 
   var HAND_STACK='"LXGW WenKai","Xingkai SC","STXingkai","Kaiti SC","KaiTi","STKaiti",cursive';
+  var HAND_SAMPLE='愿你所行皆坦途所遇皆温柔';
 
   var vip=false;
   try{vip=localStorage.getItem(KEY_VIP)==='1';}catch(e){}
@@ -644,10 +645,9 @@ body{
       function fin(){if(done)return;done=true;res();}
       var t=setTimeout(fin,timeout||2500);
       if(!font||!document.fonts||!document.fonts.load){clearTimeout(t);fin();return;}
-      var sample='愿你所行皆坦途所遇皆温柔';
       var jobs=[];
       weights.forEach(function(w){
-        try{jobs.push(document.fonts.load(w+' 40px '+font,sample).catch(function(){}));}catch(e){}
+        try{jobs.push(document.fonts.load(w+' 40px '+font,HAND_SAMPLE).catch(function(){}));}catch(e){}
       });
       if(!jobs.length){clearTimeout(t);fin();return;}
       Promise.all(jobs).then(function(){clearTimeout(t);fin();},function(){clearTimeout(t);fin();});
@@ -660,13 +660,15 @@ body{
 
   function handFontReady(){
     try{
-      return !!(document.fonts&&document.fonts.check&&document.fonts.check('400 40px "LXGW WenKai"'));
+      if(!document.fonts||!document.fonts.check) return false;
+      return document.fonts.check('400 40px "LXGW WenKai"',HAND_SAMPLE);
     }catch(e){return false;}
   }
 
+  /* 静默探测：只打日志，绝不弹框，绝不阻断渲染与导出 */
   function ensureHandFont(){
-    if(!document.fonts||!document.fonts.load){
-      console.warn('[字体] 手写飘逸：浏览器不支持 Font Loading API，静默使用本机回退字体');
+    if(!document.fonts||!document.fonts.load||!document.fonts.ready){
+      console.warn('[字体] 手写飘逸：浏览器不支持 Font Loading API，静默使用回退字体');
       return Promise.resolve(false);
     }
     if(handFontReady()){
@@ -679,12 +681,12 @@ body{
         if(settled) return;
         settled=true;
         if(ok) console.log('[字体] 手写飘逸 LXGW WenKai：加载成功');
-        else console.warn('[字体] 手写飘逸 LXGW WenKai：未就绪（'+(reason||'未知')+'），静默使用本机回退字体');
+        else console.warn('[字体] 手写飘逸 LXGW WenKai：未就绪（'+(reason||'未知')+'），静默使用回退字体，不影响渲染与导出');
         resolve(ok);
       }
       var timer=setTimeout(function(){fin(false,'超时');},3500);
       var p;
-      try{p=document.fonts.load('400 40px "LXGW WenKai"','愿你所行皆坦途所遇皆温柔');}
+      try{p=document.fonts.load('400 40px "LXGW WenKai"',HAND_SAMPLE);}
       catch(e){clearTimeout(timer);fin(false,'异常');return;}
       p.then(function(){
         return document.fonts.ready;
@@ -1396,10 +1398,10 @@ body{
 
     var fontJob=loadFontFaces(probe,['400','600','700','800'],2000);
     if(currentStyle().hand){
-      fontJob=fontJob.then(function(){return ensureHandFont();});
+      /* 手写字体只在后台探测打日志，不等待、不阻断导出 */
+      ensureHandFont();
     }
     Promise.all([fontJob,bgReady]).then(function(){
-      if(currentStyle().hand) render();
       try{doExport();}catch(err){console.error(err);fail('生成失败，请稍后重试');}
     });
 
