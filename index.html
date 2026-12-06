@@ -40,7 +40,6 @@ body{
   flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
 }
 
-/* ===== 卡片 ===== */
 #capture-area{
   position:relative;
   overflow:hidden;
@@ -142,7 +141,6 @@ body{
 }
 .ch.dragging{cursor:grabbing;filter:brightness(1.12);}
 
-/* ① 柔光漂浮字 */
 #capture-area[data-fx="1"] .in{
   text-shadow:
     0 0 10px rgba(255,255,255,.50),
@@ -158,10 +156,8 @@ body{
   100%{transform:translate3d(calc(var(--fa) * -0.60), calc(var(--fa) * -1.60), 0);}
 }
 
-/* ② 弧线飘字 */
 #capture-area[data-fx="2"] .in{transition:none;}
 
-/* ③ 贴纸收账字 */
 #capture-area[data-fx="3"] .in{
   -webkit-text-stroke:2.2px var(--stroke);
   paint-order:stroke fill;
@@ -178,7 +174,6 @@ body{
   100%{transform:scale(1) rotate(0);}
 }
 
-/* ④ 竖排坐落字 */
 #capture-area[data-fx="4"] #txt{
   writing-mode:vertical-rl;
   text-orientation:mixed;
@@ -190,7 +185,6 @@ body{
   transform:none;
 }
 
-/* ===== 面板 ===== */
 #panel{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;}
 
 #ta{
@@ -334,16 +328,9 @@ body{
   font-size:12px;font-weight:600;letter-spacing:.03em;font-family:inherit;
   transition:transform .15s ease,opacity .15s ease;
 }
-#resetBtn{
-  background:#17171c;border:1px solid rgba(255,255,255,.12);color:#dcdce4;
-}
-#save{
-  background:linear-gradient(180deg,#fdfdfd,#e6e6ec);color:#111114;
-  border:none;box-shadow:0 6px 16px rgba(0,0,0,.45);
-}
-#saveAnim{
-  background:#17171c;border:1px solid rgba(255,255,255,.55);color:#ffffff;
-}
+#resetBtn{background:#17171c;border:1px solid rgba(255,255,255,.12);color:#dcdce4;}
+#save{background:linear-gradient(180deg,#fdfdfd,#e6e6ec);color:#111114;border:none;box-shadow:0 6px 16px rgba(0,0,0,.45);}
+#saveAnim{background:#17171c;border:1px solid rgba(255,255,255,.55);color:#ffffff;}
 #resetBtn:active,#save:active,#saveAnim:active{transform:scale(.975);opacity:.88;}
 #save:disabled,#saveAnim:disabled{opacity:.55;transform:none;}
 
@@ -392,7 +379,6 @@ body{
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .shake{animation:shake .35s ease;}
 
-/* ===== 结果层 ===== */
 #shot{
   position:fixed;inset:0;z-index:60;background:#000;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
@@ -567,7 +553,7 @@ body{
   var SIZE_MAX=500;
   var PAD_RATIO=0.03;
   var FRAME_RATIO=0.015;
-  var FLOAT_DUR=7.2;   /* 与 CSS 动画周期一致 */
+  var FLOAT_DUR=7.2;
   var FLOAT_DELAY=0.55;
 
   var TPL=[
@@ -645,7 +631,6 @@ body{
     if(frameVal) frameVal.textContent=(FRAMES[frameMode]||FRAMES[0]).name+'・'+bgName;
   }
 
-  /* ---------- 字体加载 ---------- */
   function loadFontFaces(font,weights,timeout){
     return new Promise(function(res){
       var done=false;
@@ -666,7 +651,6 @@ body{
     return loadFontFaces('"Noto Sans SC"',['400','600','700','800'],3200);
   }
 
-  /* ---------- 颜色 ---------- */
   function normHex(c){
     var s=String(c||'').trim();
     if(!s) return '';
@@ -713,11 +697,7 @@ body{
     if(remember!==false){try{localStorage.setItem(KEY_COLOR,hex);}catch(e){}}
   }
 
-  /* ---------- 字体 / 字重 / 风格 ---------- */
-  function currentStyle(){
-    return STYLE_MODES[styleMode]||STYLE_MODES[0];
-  }
-
+  function currentStyle(){return STYLE_MODES[styleMode]||STYLE_MODES[0];}
   function effectiveStack(){
     if(currentStyle().hand) return HAND_STACK;
     return (FONTS[fontIdx]||FONTS[3]).stack;
@@ -733,13 +713,9 @@ body{
     var probe=st.hand?'':((FONTS[fontIdx]||FONTS[3]).probe);
     if(probe){
       loadFontFaces(probe,['400','600','700','800'],2000).then(function(){
-        fit();
-        applyOffsets();
-        if(after) after();
+        fit(); applyOffsets(); if(after) after();
       });
-    }else{
-      if(after) after();
-    }
+    }else if(after) after();
   }
 
   function applyWeight(){
@@ -753,24 +729,17 @@ body{
     styleMode=mode;
     cap.setAttribute('data-style',String(mode));
     try{localStorage.setItem(KEY_STYLEMODE,String(mode));}catch(e){}
-
     var kids=styleModeRow.children;
     for(var i=0;i<kids.length;i++){
       kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-style-id'),10)===mode);
     }
     refreshHeaderVals();
-
     applyFontFamily(function(){
-      applyWeight();
-      decorateBlocks();
-      applyOffsets();
+      applyWeight(); decorateBlocks(); applyOffsets();
     });
   }
 
-  /* ---------- 排版 ---------- */
-  function isVertical(){
-    return fxMode===4;
-  }
+  function isVertical(){return fxMode===4;}
 
   function lineRatio(f){
     var r;
@@ -778,12 +747,10 @@ body{
     else if(f>=30) r=1.72;
     else if(f>=20) r=1.6;
     else r=1.5;
-
     var len=String(ta.value||'').length;
     if(len>60) r-=0.03;
     if(len>120) r-=0.04;
     if(len>180) r-=0.03;
-
     if(r<1.34) r=1.34;
     if(r>1.95) r=1.95;
     return r;
@@ -838,7 +805,6 @@ body{
     if(!blocks.length) return;
     var isV=isVertical();
     var st=currentStyle();
-
     var cw=cap.clientWidth||1;
     var pad=Math.max(6,Math.round(cw*PAD_RATIO));
     inner.style.padding=pad+'px';
@@ -846,17 +812,13 @@ body{
 
     var availW=Math.max(20,inner.clientWidth-pad*2);
     var availH=Math.max(20,inner.clientHeight-pad*2);
-
     applyBox(availW,availH,isV);
 
     var probeMax=Math.max(availW,availH);
     var maxFit;
-
-    if(measureFits(probeMax,availW,availH,isV)){
-      maxFit=probeMax;
-    }else if(!measureFits(4,availW,availH,isV)){
-      maxFit=4;
-    }else{
+    if(measureFits(probeMax,availW,availH,isV)) maxFit=probeMax;
+    else if(!measureFits(4,availW,availH,isV)) maxFit=4;
+    else{
       var loF=4,hiF=probeMax;
       for(var i=0;i<18;i++){
         var midF=(loF+hiF)/2;
@@ -867,11 +829,9 @@ body{
 
     var designBase=Math.min(availW,availH)*0.16;
     var base=Math.min(designBase,maxFit);
-
     var target=base*fontScale*st.scale;
     if(target>maxFit) target=maxFit;
     if(target<4) target=4;
-
     applySize(target,isV);
     decorateBlocks();
   }
@@ -885,22 +845,18 @@ body{
     cap.style.width=cw+'px';
     cap.style.height=ch+'px';
     cap.style.borderRadius=Math.round(cw*0.055)+'px';
-
     var inset=Math.max(3,Math.round(cw*FRAME_RATIO));
     cap.style.setProperty('--frame-inset',inset+'px');
     cap.style.setProperty('--fa',Math.round(cw*0.055)+'px');
-
     fit();
     applyOffsets();
   }
 
-  /* ---------- 安全区 ---------- */
   function getSafe(){
     var pad=padNow||0;
     var ir=inner.getBoundingClientRect();
     return {
-      x:ir.left+pad,
-      y:ir.top+pad,
+      x:ir.left+pad, y:ir.top+pad,
       w:Math.max(10,inner.clientWidth-pad*2),
       h:Math.max(10,inner.clientHeight-pad*2)
     };
@@ -908,20 +864,15 @@ body{
 
   function clampOffset(el,dx,dy){
     var s=getSafe();
-
     var prev=el.style.transform;
     el.style.transform='none';
     var b=el.getBoundingClientRect();
     el.style.transform=prev;
 
-    var minDx=s.x-b.left;
-    var maxDx=s.x+s.w-b.right;
-    var minDy=s.y-b.top;
-    var maxDy=s.y+s.h-b.bottom;
-
+    var minDx=s.x-b.left, maxDx=s.x+s.w-b.right;
+    var minDy=s.y-b.top, maxDy=s.y+s.h-b.bottom;
     if(maxDx<minDx){var cx=(minDx+maxDx)/2;minDx=cx;maxDx=cx;}
     if(maxDy<minDy){var cy=(minDy+maxDy)/2;minDy=cy;maxDy=cy;}
-
     return {
       dx:Math.min(maxDx,Math.max(minDx,dx)),
       dy:Math.min(maxDy,Math.max(minDy,dy))
@@ -934,13 +885,11 @@ body{
     if(a&&a.ty) t+=' translateY('+a.ty.toFixed(2)+'px)';
     if(a&&a.rot) t+=' rotate('+a.rot.toFixed(2)+'deg)';
     ch.style.transform=t;
-    ch.__dx=dx;
-    ch.__dy=dy;
+    ch.__dx=dx; ch.__dy=dy;
   }
 
   function applyOffsets(){
     var s=getSafe();
-
     for(var i=0;i<blocks.length;i++){
       var inEl=blocks[i].firstChild;
       if(!inEl) continue;
@@ -959,10 +908,7 @@ body{
     }
   }
 
-  function saveCharPos(){
-    try{localStorage.setItem(KEY_CHARPOS,JSON.stringify(charPos));}catch(e){}
-  }
-
+  function saveCharPos(){try{localStorage.setItem(KEY_CHARPOS,JSON.stringify(charPos));}catch(e){}}
   function loadCharPos(){
     try{
       var raw=localStorage.getItem(KEY_CHARPOS);
@@ -973,55 +919,35 @@ body{
 
   function attachCharDrag(el,key){
     var st=null;
-
     el.addEventListener('pointerdown',function(e){
       if(e.button!==undefined&&e.button!==0) return;
-      e.preventDefault();
-      e.stopPropagation();
-
+      e.preventDefault(); e.stopPropagation();
       var s=getSafe();
       var o=charPos[key]||{nx:0,ny:0};
-
-      st={
-        startX:e.clientX,
-        startY:e.clientY,
-        baseX:o.nx*s.w,
-        baseY:o.ny*s.h,
-        curX:o.nx*s.w,
-        curY:o.ny*s.h
-      };
+      st={startX:e.clientX,startY:e.clientY,baseX:o.nx*s.w,baseY:o.ny*s.h,curX:o.nx*s.w,curY:o.ny*s.h};
       el.classList.add('dragging');
       try{el.setPointerCapture(e.pointerId);}catch(err){}
     });
-
     el.addEventListener('pointermove',function(e){
       if(!st) return;
       if(e.cancelable) e.preventDefault();
       e.stopPropagation();
-
       var dx=st.baseX+(e.clientX-st.startX);
       var dy=st.baseY+(e.clientY-st.startY);
       var c=clampOffset(el,dx,dy);
-
-      st.curX=c.dx;
-      st.curY=c.dy;
+      st.curX=c.dx; st.curY=c.dy;
       setCharTransform(el,c.dx,c.dy);
     },{passive:false});
-
     function endDrag(e){
       if(!st) return;
       var s=getSafe();
-
       charPos[key]={nx:st.curX/s.w,ny:st.curY/s.h};
       saveCharPos();
-
       el.classList.remove('dragging');
       st=null;
-
       if(e&&e.pointerId!==undefined&&el.releasePointerCapture){
         try{el.releasePointerCapture(e.pointerId);}catch(err){}
       }
-
       if(fxMode===3){
         var holder=el.parentNode;
         if(holder&&holder.classList&&holder.classList.contains('in')){
@@ -1031,46 +957,35 @@ body{
         }
       }
     }
-
     el.addEventListener('pointerup',endDrag);
     el.addEventListener('pointercancel',endDrag);
     el.addEventListener('dragstart',function(e){e.preventDefault();});
   }
 
-  /* ---------- 文字特效 ---------- */
   function decorateBlocks(){
     var n=blocks.length;
-
     for(var i=0;i<n;i++){
       var el=blocks[i];
       var inEl=el.firstChild;
       if(!inEl) continue;
-
       inEl.style.animationDelay='';
       inEl.classList.remove('snap');
       inEl.style.transform='';
-
-      if(fxMode===1){
-        inEl.style.animationDelay=(i*FLOAT_DELAY).toFixed(2)+'s';
-      }
+      if(fxMode===1) inEl.style.animationDelay=(i*FLOAT_DELAY).toFixed(2)+'s';
 
       var chars=inEl.children;
       var cnt=chars.length;
       var f=parseFloat(el.style.fontSize)||16;
-
       if(fxMode===2&&cnt>1){
         var mid=(cnt-1)/2;
         var amp=f*0.95;
-
         for(var j=0;j<cnt;j++){
           var ch=chars[j];
           var t=(j-mid)/mid;
           ch.__arc={ty:-amp*t*t,rot:-t*20};
         }
       }else{
-        for(var k=0;k<cnt;k++){
-          chars[k].__arc=null;
-        }
+        for(var k=0;k<cnt;k++) chars[k].__arc=null;
       }
     }
   }
@@ -1079,27 +994,20 @@ body{
     fxMode=mode;
     cap.setAttribute('data-fx',String(mode));
     try{localStorage.setItem(KEY_FX,String(mode));}catch(e){}
-
     var kids=fxRow.children;
     for(var i=0;i<kids.length;i++){
       kids[i].classList.toggle('on',parseInt(kids[i].getAttribute('data-fx'),10)===mode);
     }
-
     for(var k=0;k<blocks.length;k++){
       blocks[k].style.height='';
       if(blocks[k].firstChild) blocks[k].firstChild.style.height='';
     }
     txt.style.height='auto';
-
     refreshHeaderVals();
-
-    fit();
-    decorateBlocks();
-    applyOffsets();
+    fit(); decorateBlocks(); applyOffsets();
     requestAnimationFrame(function(){fit();decorateBlocks();applyOffsets();});
   }
 
-  /* ---------- 镜框 ---------- */
   function applyFrame(mode){
     frameMode=mode;
     cap.setAttribute('data-frame',String(mode));
@@ -1110,8 +1018,7 @@ body{
   function buildFrameRow(){
     FRAMES.forEach(function(item){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='fr';
+      b.type='button'; b.className='fr';
       b.setAttribute('data-frame-id',String(item.id));
       b.textContent=item.name;
       b.addEventListener('click',function(){
@@ -1129,8 +1036,7 @@ body{
   function buildStyleModeRow(){
     STYLE_MODES.forEach(function(item){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='sm';
+      b.type='button'; b.className='sm';
       b.setAttribute('data-style-id',String(item.id));
       b.textContent=item.name;
       b.addEventListener('click',function(){applyStyleMode(item.id);});
@@ -1138,23 +1044,18 @@ body{
     });
   }
 
-  /* ---------- 字号 ---------- */
   function setSizeScale(pct,silent){
     var v=Math.max(SIZE_MIN,Math.min(SIZE_MAX,Math.round(pct)));
     fontScale=v/100;
     if(sizeRange) sizeRange.value=String(v);
     if(sizeVal) sizeVal.textContent=v+'%';
     if(!silent){try{localStorage.setItem(KEY_SIZE,String(v));}catch(e){}}
-    fit();
-    decorateBlocks();
-    applyOffsets();
+    fit(); decorateBlocks(); applyOffsets();
   }
 
-  /* ---------- 恢复初始排版 ---------- */
   function resetLayout(){
     charPos={};
     try{localStorage.removeItem(KEY_CHARPOS);}catch(e){}
-
     for(var i=0;i<blocks.length;i++){
       var inEl=blocks[i].firstChild;
       if(!inEl) continue;
@@ -1168,40 +1069,29 @@ body{
         chars[j].classList.remove('dragging');
       }
     }
-
     fontScale=1;
     if(sizeRange) sizeRange.value='100';
     if(sizeVal) sizeVal.textContent='100%';
     try{localStorage.setItem(KEY_SIZE,'100');}catch(e){}
-
     applyFx(0);
-
     requestAnimationFrame(function(){
-      fit();
-      decorateBlocks();
-      applyOffsets();
+      fit(); decorateBlocks(); applyOffsets();
       toast('已恢复初始排版');
     });
   }
 
-  /* ---------- 渲染 ---------- */
   function render(){
     var v=String(ta.value||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
     var lines=v.split('\n');
-
     txt.innerHTML='';
     blocks=[];
-
     for(var li=0;li<lines.length;li++){
       var lineEl=document.createElement('div');
       lineEl.className='blk'+(li===0?' first':'');
-
       var inEl=document.createElement('span');
       inEl.className='in';
-
       var chars=lines[li].split('');
       if(!chars.length) chars=['\u00A0'];
-
       for(var ci=0;ci<chars.length;ci++){
         var ch=document.createElement('span');
         ch.className='ch';
@@ -1211,15 +1101,11 @@ body{
         inEl.appendChild(ch);
         attachCharDrag(ch,key);
       }
-
       lineEl.appendChild(inEl);
       txt.appendChild(lineEl);
       blocks.push(lineEl);
     }
-
-    fit();
-    decorateBlocks();
-    applyOffsets();
+    fit(); decorateBlocks(); applyOffsets();
   }
 
   function markActive(index){
@@ -1227,7 +1113,6 @@ body{
     for(var k=0;k<kids.length;k++) kids[k].classList.toggle('active',k===index);
   }
 
-  /* ---------- 卡片背景 ---------- */
   function apply(i){
     var t=TPL[i];
     cap.style.background=t.bg;
@@ -1236,16 +1121,13 @@ body{
     cap.style.backgroundRepeat='no-repeat';
     cap.style.color='#ffffff';
     bgName=t.name;
-
     markActive(i);
     if(row.children[i]&&row.children[i].scrollIntoView){
       try{row.children[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}catch(e){}
     }
     try{localStorage.setItem(KEY_LAST,t.id);}catch(e){}
     refreshHeaderVals();
-    fit();
-    decorateBlocks();
-    applyOffsets();
+    fit(); decorateBlocks(); applyOffsets();
   }
 
   function pick(i){
@@ -1264,14 +1146,10 @@ body{
     markActive(TPL.length);
     try{localStorage.setItem(KEY_LAST,'custom');}catch(e){}
     refreshHeaderVals();
-    fit();
-    decorateBlocks();
-    applyOffsets();
+    fit(); decorateBlocks(); applyOffsets();
   }
 
-  function openPicker(){
-    try{fileIn.click();}catch(e){}
-  }
+  function openPicker(){try{fileIn.click();}catch(e){}}
 
   function refreshLocks(){
     var kids=row.children;
@@ -1283,7 +1161,6 @@ body{
     if(ck&&vip){ck.parentNode.removeChild(ck);}
   }
 
-  /* ---------- 付费 ---------- */
   function openPay(act){
     pendingAct=act||null;
     payCode.value='';
@@ -1291,16 +1168,11 @@ body{
     payMask.classList.add('show');
     setTimeout(function(){try{payCode.focus();}catch(e){}},260);
   }
-
   function closePay(){
     payMask.classList.remove('show');
     setTimeout(function(){pendingAct=null;},240);
   }
-
-  function codeOk(v){
-    try{return btoa(v)==='ODg4';}catch(e){return false;}
-  }
-
+  function codeOk(v){try{return btoa(v)==='ODg4';}catch(e){return false;}}
   function confirmPay(){
     var v=String(payCode.value||'').trim();
     if(codeOk(v)){
@@ -1334,15 +1206,12 @@ body{
     }
     dlBtn.removeAttribute('href');
   }
-
   function showShotImage(url){
     resetShotView();
     shotImg.src=url;
     shotImg.style.display='block';
-    shotHint.textContent='请长按图片保存到相册';
     shot.classList.add('show');
   }
-
   function showShotVideo(blob,ext){
     resetShotView();
     var url=URL.createObjectURL(blob);
@@ -1356,57 +1225,93 @@ body{
     var p=shotVid.play();
     if(p&&p.catch) p.catch(function(){});
   }
-
   function closeShot(){
     shot.classList.remove('show');
-    setTimeout(function(){
-      shotVid.pause();
-    },220);
+    setTimeout(function(){try{shotVid.pause();}catch(e){}},220);
   }
-
   function isMobile(){
     return /Android|iPhone|iPad|iPod|Windows Phone|MicroMessenger|HarmonyOS|Mobile/i.test(navigator.userAgent)||window.innerWidth<820;
   }
 
-  function baseOptions(W,H,scale,vw,vh){
-    return {
-      scale:scale,width:W,height:H,windowWidth:vw,windowHeight:vh,
-      scrollX:0,scrollY:0,backgroundColor:null,useCORS:true,logging:false,
-      imageTimeout:0,removeContainer:true,
-      onclone:function(doc){
-        var de=doc.documentElement,b=doc.body;
-        de.style.width=vw+'px';de.style.height=vh+'px';de.style.overflow='hidden';de.style.background='#0a0a0a';
-        if(b){b.style.position='static';b.style.margin='0';b.style.padding='0';b.style.width=vw+'px';b.style.height=vh+'px';b.style.overflow='hidden';b.style.background='#0a0a0a';}
-        var app=doc.getElementById('app');
-        if(app){app.style.height=vh+'px';app.style.overflow='hidden';}
-        var c=doc.getElementById('capture-area');
-        if(c){c.style.borderRadius='0';c.style.boxShadow='none';}
+  /* ===== 只克隆卡片本体，保证只截卡片、分辨率足够 ===== */
+  function captureCardOnly(scale,withoutText){
+    return new Promise(function(resolve,reject){
+      if(!window.html2canvas){reject(new Error('lib'));return;}
+      var r=cap.getBoundingClientRect();
+      var w=Math.max(1,Math.round(r.width));
+      var h=Math.max(1,Math.round(r.height));
+
+      var holder=document.createElement('div');
+      holder.style.cssText='position:fixed;left:0;top:0;z-index:99999;pointer-events:none;background:transparent;';
+
+      var clone=cap.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.margin='0';
+      clone.style.width=w+'px';
+      clone.style.height=h+'px';
+      clone.style.borderRadius='0';
+      clone.style.boxShadow='none';
+
+      if(withoutText){
+        var t=clone.querySelector('#txt')||clone.querySelector('.in');
+        if(t&&t.parentNode) t.parentNode.removeChild(t);
+      }else{
+        var t2=clone.querySelector('#txt');
+        if(t2) t2.removeAttribute('id');
       }
-    };
+
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+
+      html2canvas(holder,{
+        scale:scale,
+        width:w,
+        height:h,
+        windowWidth:w,
+        windowHeight:h,
+        scrollX:0,
+        scrollY:0,
+        backgroundColor:null,
+        useCORS:true,
+        logging:false,
+        imageTimeout:0,
+        removeContainer:true,
+        onclone:function(doc){
+          var b=doc.body;
+          if(b){
+            b.style.margin='0';
+            b.style.padding='0';
+            b.style.overflow='hidden';
+            b.style.background='transparent';
+            b.style.position='static';
+          }
+          var de=doc.documentElement;
+          if(de){de.style.background='transparent';de.style.overflow='hidden';}
+        }
+      }).then(function(canvas){
+        if(holder.parentNode) holder.parentNode.removeChild(holder);
+        resolve({canvas:canvas,w:w,h:h});
+      }).catch(function(err){
+        if(holder.parentNode) holder.parentNode.removeChild(holder);
+        reject(err);
+      });
+    });
   }
 
-  /* ---------- 静态图导出 ---------- */
+  /* ---------- 静态图 ---------- */
   function exportImage(){
     if(busy) return;
-    var el=document.getElementById('capture-area');
-    if(!el) return;
-
     busy=true;
     saveBtn.disabled=true;
     var label=saveBtn.textContent;
     saveBtn.textContent='生成中…';
-    cap.classList.add('capture');
 
-    var r=el.getBoundingClientRect();
-    var W=Math.max(1,Math.round(r.width));
-    var H=Math.max(1,Math.round(r.height));
-    var vw=document.documentElement.clientWidth||window.innerWidth;
-    var vh=document.documentElement.clientHeight||window.innerHeight;
-    var scale=isMobile()?2:3;
+    fit(); decorateBlocks(); applyOffsets();
+
+    var scale=3;
     var probe=currentStyle().hand?'':((FONTS[fontIdx]||FONTS[3]).probe);
 
-    function restore(){
-      cap.classList.remove('capture');
+    function done(){
       saveBtn.disabled=false;
       saveBtn.textContent=label;
       busy=false;
@@ -1416,30 +1321,20 @@ body{
       fit(); decorateBlocks(); applyOffsets();
       requestAnimationFrame(function(){
         requestAnimationFrame(function(){
-          setTimeout(function(){
-            if(!window.html2canvas){restore();toast('截图库加载失败，请检查网络');return;}
-            html2canvas(el,baseOptions(W,H,scale,vw,vh))
-              .then(function(canvas){
-                if(!canvas||!canvas.height||Math.abs(canvas.width/canvas.height-0.75)>0.02){
-                  throw new Error('bad');
-                }
-                return canvas.toDataURL('image/png');
-              })
-              .then(function(url){
-                restore();
-                showShotImage(url);
-              })
-              .catch(function(){
-                restore();
-                toast('生成失败，请稍后重试');
-              });
-          },60);
+          captureCardOnly(scale,false).then(function(res){
+            var url=res.canvas.toDataURL('image/png');
+            done();
+            showShotImage(url);
+          }).catch(function(){
+            done();
+            toast('生成失败，请稍后重试');
+          });
         });
       });
     });
   }
 
-  /* ---------- 动图导出（视频录制，保留漂浮轨迹） ---------- */
+  /* ---------- 动图 ---------- */
   function floatOffset(lineIndex,t,fa){
     if(fxMode!==1) return {x:0,y:0};
     var tt=((t+lineIndex*FLOAT_DELAY)%FLOAT_DUR)/FLOAT_DUR;
@@ -1457,10 +1352,7 @@ body{
     var span=(b[0]-a[0])||1;
     var p=Math.min(1,Math.max(0,(tt-a[0])/span));
     var e=p*p*(3-2*p);
-    return {
-      x:(a[1]+(b[1]-a[1])*e)*fa,
-      y:(a[2]+(b[2]-a[2])*e)*fa
-    };
+    return {x:(a[1]+(b[1]-a[1])*e)*fa, y:(a[2]+(b[2]-a[2])*e)*fa};
   }
 
   function pickMime(){
@@ -1518,199 +1410,170 @@ body{
 
     fit(); decorateBlocks(); applyOffsets();
 
-    var cardRect=cap.getBoundingClientRect();
-    var cw=Math.round(cardRect.width);
-    var ch=Math.round(cardRect.height);
-    var scale=isMobile()?1.6:2;
-    var W=Math.round(cw*scale);
-    var H=Math.round(ch*scale);
-    var fa=parseFloat(getComputedStyle(cap).getPropertyValue('--fa'))||16;
-
     var chars=collectChars();
     var weight=String(currentStyle().weight||400);
     var stack=effectiveStack();
     var strokeColor=getComputedStyle(cap).getPropertyValue('--stroke').trim()||'rgba(0,0,0,.55)';
+    var fa=parseFloat(getComputedStyle(cap).getPropertyValue('--fa'))||16;
 
-    /* 1) 抓取一张无文字底图 */
-    var prevVis=txt.style.visibility;
-    txt.style.visibility='hidden';
+    var scale=2;
 
-    html2canvas(cap,{scale:scale,backgroundColor:null,useCORS:true,logging:false,imageTimeout:0})
-      .then(function(baseCanvas){
-        txt.style.visibility=prevVis;
+    function restoreBtn(){
+      recBusy=false;
+      saveAnimBtn.disabled=false;
+      saveAnimBtn.textContent=label;
+    }
 
-        var canvas=document.createElement('canvas');
-        canvas.width=W;
-        canvas.height=H;
-        canvas.style.position='fixed';
-        canvas.style.left='-9999px';
-        canvas.style.top='0';
-        document.body.appendChild(canvas);
+    captureCardOnly(scale,true).then(function(res){
+      var baseCanvas=res.canvas;
+      var W=baseCanvas.width;
+      var H=baseCanvas.height;
+      var k=scale;
 
-        var ctx=canvas.getContext('2d');
-        var k=scale;
+      var canvas=document.createElement('canvas');
+      canvas.width=W;
+      canvas.height=H;
+      canvas.style.cssText='position:fixed;left:-99999px;top:0;';
+      document.body.appendChild(canvas);
 
-        function drawFrame(t){
-          ctx.clearRect(0,0,W,H);
-          ctx.drawImage(baseCanvas,0,0,W,H);
+      var ctx=canvas.getContext('2d');
 
-          for(var i=0;i<chars.length;i++){
-            var c=chars[i];
-            var off=floatOffset(c.line,t,fa);
-            var x=(c.cx+c.dx+off.x)*k;
-            var y=(c.cy+c.dy+c.arcY+off.y)*k;
-            var fs=c.size*k;
+      function drawFrame(t){
+        ctx.clearRect(0,0,W,H);
+        ctx.drawImage(baseCanvas,0,0,W,H);
 
-            ctx.save();
-            ctx.globalAlpha=c.alpha;
-            ctx.translate(x,y);
-            if(c.rot) ctx.rotate(c.rot*Math.PI/180);
-            ctx.textAlign='center';
-            ctx.textBaseline='middle';
-            ctx.font=weight+' '+fs+'px '+stack;
-            ctx.fillStyle=textColor;
+        for(var i=0;i<chars.length;i++){
+          var c=chars[i];
+          var off=floatOffset(c.line,t,fa);
+          var x=(c.cx+c.dx+off.x)*k;
+          var y=(c.cy+c.dy+c.arcY+off.y)*k;
+          var fs=c.size*k;
 
-            if(fxMode===1){
-              ctx.shadowColor='rgba(255,255,255,0.55)';
-              ctx.shadowBlur=18*k;
-            }else{
-              ctx.shadowColor='rgba(0,0,0,0.35)';
-              ctx.shadowBlur=6*k;
-            }
-            ctx.shadowOffsetX=0;
-            ctx.shadowOffsetY=2*k;
+          ctx.save();
+          ctx.globalAlpha=c.alpha;
+          ctx.translate(x,y);
+          if(c.rot) ctx.rotate(c.rot*Math.PI/180);
+          ctx.textAlign='center';
+          ctx.textBaseline='middle';
+          ctx.font=weight+' '+fs+'px '+stack;
+          ctx.fillStyle=textColor;
 
-            ctx.fillText(c.text,0,0);
-
-            if(fxMode===3){
-              ctx.shadowBlur=0;
-              ctx.shadowOffsetY=0;
-              ctx.lineWidth=2.2*k;
-              ctx.strokeStyle=strokeColor;
-              ctx.strokeText(c.text,0,0);
-              ctx.fillText(c.text,0,0);
-            }
-
-            ctx.restore();
+          if(fxMode===1){
+            ctx.shadowColor='rgba(255,255,255,0.55)';
+            ctx.shadowBlur=18*k;
+          }else{
+            ctx.shadowColor='rgba(0,0,0,0.35)';
+            ctx.shadowBlur=6*k;
           }
+          ctx.shadowOffsetX=0;
+          ctx.shadowOffsetY=2*k;
+
+          ctx.fillText(c.text,0,0);
+
+          if(fxMode===3){
+            ctx.shadowBlur=0;
+            ctx.shadowOffsetY=0;
+            ctx.lineWidth=2.2*k;
+            ctx.strokeStyle=strokeColor;
+            ctx.strokeText(c.text,0,0);
+            ctx.fillText(c.text,0,0);
+          }
+
+          ctx.restore();
         }
+      }
 
-        drawFrame(0);
+      drawFrame(0);
 
-        var stream;
-        try{
-          stream=canvas.captureStream(30);
-        }catch(e){
-          document.body.removeChild(canvas);
-          recBusy=false;
-          saveAnimBtn.disabled=false;
-          saveAnimBtn.textContent=label;
-          toast('当前浏览器不支持动图导出');
+      var stream;
+      try{stream=canvas.captureStream(30);}
+      catch(e){
+        if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        restoreBtn();
+        toast('当前浏览器不支持动图导出');
+        return;
+      }
+
+      var chunks=[];
+      var rec;
+      try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000});}
+      catch(e){
+        try{rec=new MediaRecorder(stream,{mimeType:mime});}
+        catch(e2){
+          if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
+          restoreBtn();
+          toast('动图导出失败');
           return;
         }
+      }
 
-        var chunks=[];
-        var rec;
-        try{
-          rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000});
-        }catch(e){
-          try{rec=new MediaRecorder(stream,{mimeType:mime});}
-          catch(e2){
-            document.body.removeChild(canvas);
-            recBusy=false;
-            saveAnimBtn.disabled=false;
-            saveAnimBtn.textContent=label;
-            toast('动图导出失败');
-            return;
-          }
+      rec.ondataavailable=function(e){if(e.data&&e.data.size) chunks.push(e.data);};
+
+      rec.onstop=function(){
+        try{stream.getTracks().forEach(function(tr){tr.stop();});}catch(e){}
+        if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
+        restoreBtn();
+        if(!chunks.length){toast('动图导出失败，请重试');return;}
+        var blob=new Blob(chunks,{type:mime.split(';')[0]});
+        showShotVideo(blob,(mime.indexOf('mp4')>-1)?'mp4':'webm');
+        toast('动图已生成');
+      };
+
+      rec.start();
+
+      var start=performance.now();
+      var duration=FLOAT_DUR*1000;
+
+      function loop(){
+        var now=performance.now();
+        var t=(now-start)/1000;
+        if(t*1000>=duration){
+          drawFrame(FLOAT_DUR-0.001);
+          setTimeout(function(){try{rec.stop();}catch(e){}},120);
+          return;
         }
-
-        rec.ondataavailable=function(e){if(e.data&&e.data.size) chunks.push(e.data);};
-
-        rec.onstop=function(){
-          try{stream.getTracks().forEach(function(tr){tr.stop();});}catch(e){}
-          if(canvas.parentNode) canvas.parentNode.removeChild(canvas);
-
-          recBusy=false;
-          saveAnimBtn.disabled=false;
-          saveAnimBtn.textContent=label;
-
-          if(!chunks.length){toast('动图导出失败，请重试');return;}
-
-          var blob=new Blob(chunks,{type:mime.split(';')[0]});
-          var ext=(mime.indexOf('mp4')>-1)?'mp4':'webm';
-          showShotVideo(blob,ext);
-          toast('动图已生成');
-        };
-
-        rec.start();
-
-        var start=performance.now();
-        var duration=FLOAT_DUR*1000; /* 完整一个循环，无缝播放 */
-
-        function loop(){
-          var now=performance.now();
-          var t=(now-start)/1000;
-          if(t*1000>=duration){
-            drawFrame(FLOAT_DUR-0.001);
-            setTimeout(function(){try{rec.stop();}catch(e){}},120);
-            return;
-          }
-          drawFrame(t);
-          requestAnimationFrame(loop);
-        }
+        drawFrame(t);
         requestAnimationFrame(loop);
-      })
-      .catch(function(){
-        txt.style.visibility=prevVis;
-        recBusy=false;
-        saveAnimBtn.disabled=false;
-        saveAnimBtn.textContent=label;
-        toast('动图导出失败，请重试');
-      });
+      }
+      requestAnimationFrame(loop);
+    }).catch(function(){
+      restoreBtn();
+      toast('动图导出失败，请重试');
+    });
   }
 
   /* ---------- 初始化 ---------- */
   function buildSwatches(){
     TPL.forEach(function(t,i){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='sw';
+      b.type='button'; b.className='sw';
       var dot=document.createElement('span');
       dot.className='dot';
       dot.style.background=t.bg;
       if(t.premium&&!vip){
         var lk=document.createElement('span');
-        lk.className='lock';
-        lk.textContent='🔒';
+        lk.className='lock'; lk.textContent='🔒';
         dot.appendChild(lk);
       }
       var nm=document.createElement('span');
-      nm.className='swn';
-      nm.textContent=t.name;
-      b.appendChild(dot);
-      b.appendChild(nm);
+      nm.className='swn'; nm.textContent=t.name;
+      b.appendChild(dot); b.appendChild(nm);
       b.addEventListener('click',function(){pick(i);});
       row.appendChild(b);
     });
 
     var cb=document.createElement('button');
-    cb.type='button';
-    cb.className='sw';
+    cb.type='button'; cb.className='sw';
     var cd=document.createElement('span');
-    cd.className='dot add';
-    cd.textContent='+';
+    cd.className='dot add'; cd.textContent='+';
     if(!vip){
       var clk=document.createElement('span');
-      clk.className='lock';
-      clk.textContent='🔒';
+      clk.className='lock'; clk.textContent='🔒';
       cd.appendChild(clk);
     }
     var cn=document.createElement('span');
-    cn.className='swn';
-    cn.textContent='自定义';
-    cb.appendChild(cd);
-    cb.appendChild(cn);
+    cn.className='swn'; cn.textContent='自定义';
+    cb.appendChild(cd); cb.appendChild(cn);
     cb.addEventListener('click',function(){
       if(!vip){openPay(openPicker);return;}
       openPicker();
@@ -1721,8 +1584,7 @@ body{
   function buildColors(){
     COLORS.forEach(function(c){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='csw';
+      b.type='button'; b.className='csw';
       b.style.background=c;
       b.setAttribute('data-color',c);
       b.addEventListener('click',function(){setTextColor(c);});
@@ -1730,32 +1592,23 @@ body{
     });
 
     var wrap=document.createElement('label');
-    wrap.className='csw pick';
-    wrap.id='pickWrap';
+    wrap.className='csw pick'; wrap.id='pickWrap';
     wrap.setAttribute('aria-label','自定义文字颜色');
-
-    var ico=document.createElement('span');
-    ico.textContent='＋';
-
+    var ico=document.createElement('span'); ico.textContent='＋';
     var inp=document.createElement('input');
-    inp.type='color';
-    inp.id='colorIn';
-    inp.value=textColor;
+    inp.type='color'; inp.id='colorIn'; inp.value=textColor;
     inp.setAttribute('aria-label','自定义文字颜色');
     inp.addEventListener('input',function(){setTextColor(inp.value);});
     inp.addEventListener('change',function(){setTextColor(inp.value);});
     inp.addEventListener('click',function(e){e.stopPropagation();});
-
-    wrap.appendChild(ico);
-    wrap.appendChild(inp);
+    wrap.appendChild(ico); wrap.appendChild(inp);
     colorStrip.appendChild(wrap);
   }
 
   function buildFxRow(){
     FX.forEach(function(item){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='fx';
+      b.type='button'; b.className='fx';
       b.setAttribute('data-fx',String(item.id));
       b.textContent=item.name;
       b.addEventListener('click',function(){applyFx(item.id);});
@@ -1774,8 +1627,7 @@ body{
   function buildFontRow(){
     FONTS.forEach(function(f,i){
       var b=document.createElement('button');
-      b.type='button';
-      b.className='fopt';
+      b.type='button'; b.className='fopt';
       b.setAttribute('data-font-id',String(i));
       b.textContent=f.name;
       if(f.stack) b.style.fontFamily=f.stack;
@@ -1787,17 +1639,12 @@ body{
       });
       fontRow.appendChild(b);
     });
-
     markFontActive();
   }
 
-  /* ---------- 手风琴 ---------- */
   function relayout(){
     requestAnimationFrame(function(){
-      layout();
-      fit();
-      decorateBlocks();
-      applyOffsets();
+      layout(); fit(); decorateBlocks(); applyOffsets();
     });
   }
 
@@ -1835,11 +1682,7 @@ body{
       setSizeScale(parseInt(sizeRange.value,10)||100);
     });
 
-    backBtn.addEventListener('click',function(e){
-      e.stopPropagation();
-      closeShot();
-    });
-
+    backBtn.addEventListener('click',function(e){e.stopPropagation();closeShot();});
     dlBtn.addEventListener('click',function(e){e.stopPropagation();});
 
     fileIn.addEventListener('change',function(){
@@ -1862,9 +1705,7 @@ body{
     payCode.addEventListener('input',function(){payErr.style.opacity='0';});
     payMask.addEventListener('click',function(e){if(e.target===payMask) closePay();});
 
-    shot.addEventListener('click',function(e){
-      if(e.target===shot) closeShot();
-    });
+    shot.addEventListener('click',function(e){if(e.target===shot) closeShot();});
 
     document.addEventListener('contextmenu',function(e){
       var t=e.target;
@@ -1943,10 +1784,7 @@ body{
     requestAnimationFrame(function(){layout();applyFx(fxMode);decorateBlocks();applyOffsets();});
 
     loadAllFonts().then(function(){
-      layout();
-      fit();
-      decorateBlocks();
-      applyOffsets();
+      layout(); fit(); decorateBlocks(); applyOffsets();
     });
   }
 
